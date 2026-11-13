@@ -9,17 +9,17 @@ namespace Lot
 mutual
   inductive Expr where
     | var : Nat → Expr
-    | val : Value → Expr
+    | atom : Atom → Expr
     | app : Expr → Expr → Expr
     | fail : Expr
     | choice : Expr → Expr → Expr
     | split : Expr → Expr → Expr → Expr
     deriving DecidableEq, Repr
-  inductive Value where
-    | lam : Expr → Value
+  inductive Atom where
+    | lam : Expr → Atom
     deriving DecidableEq, Repr
 end
 
-abbrev Value.id : Value := .lam (.var 0)
+abbrev Atom.id : Atom := .lam (.var 0)
 
 end Lot
