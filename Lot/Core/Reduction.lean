@@ -26,12 +26,12 @@ inductive IsLocalReduction : Expr → Expr → Prop where
         (.choice (.app v arg) (.app v a))
   | beta (body : Expr) (arg : Single) :
       IsLocalReduction (.app (.lam body) arg) (body.betaReduce arg)
-  | splitFail (f g) : IsLocalReduction (.split .fail f g) (.app f .id)
+  | splitFail (f g) : IsLocalReduction (.split .fail f g) f.force
   | splitSingle (v : Single) (f g : Expr) :
-      IsLocalReduction (.split v f g) (.app (.app g v) (.lam .fail))
+      IsLocalReduction (.split v f g) (.app (.app g v) Expr.fail.delay)
   | splitChoice (v : Single) (e f g : Expr) :
       IsLocalReduction (.split (.choice v e) f g)
-        (.app (.app g v) (.lam (e.shift 1 0)))
+        (.app (.app g v) e.delay)
   | consFail (tail : Expr) : IsLocalReduction (.cons .fail tail) .fail
   | consHeads (head : Single) (heads tail : Expr) :
       IsLocalReduction (.cons (.choice head heads) tail)
@@ -46,7 +46,7 @@ inductive IsLocalReduction : Expr → Expr → Prop where
       IsLocalReduction (.tupleCase (.choice v tail) f g)
         (.choice (.tupleCase v f g) (.tupleCase tail f g))
   | tupleCaseEmpty (f g : Expr) :
-      IsLocalReduction (.tupleCase .nil f g) (.app f .id)
+      IsLocalReduction (.tupleCase .nil f g) f.force
   | tupleCaseCons (head : Single) (tail : TupleValue) (f g : Expr) :
       IsLocalReduction (.tupleCase (.cons head tail) f g)
         (.app (.app g head) tail)

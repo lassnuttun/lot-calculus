@@ -51,4 +51,8 @@ def Expr.subst (e : Expr) (m : Nat) (s : Expr) : Expr :=
   | .tupleCase e₁ e₂ e₃ =>
       .tupleCase (e₁.subst m s) (e₂.subst m s) (e₃.subst m s)
 
+def Expr.delay (e : Expr) : Expr := .lam (e.shift 1 0)
+
+def Expr.force (e : Expr) : Expr := .app e .id
+
 end Lot
