@@ -8,39 +8,48 @@ public import Mathlib.Logic.Relation
 
 namespace Lot
 
-inductive IsHeadForm : Expr → Prop where
-  | fail : IsHeadForm .fail
-  | atom (v) : IsHeadForm (.atom v)
-  | choice (v tail) : IsHeadForm (.choice (.atom v) tail)
-
-inductive IsValue : Expr → Prop where
-  | fail : IsValue .fail
-  | atom (v) : IsValue (.atom v)
-  | choice (v) {tail} : IsValue tail → IsValue (.choice (.atom v) tail)
-
-def Expr.betaReduce (body : Expr) (arg : Atom) : Expr :=
-  (body.subst 0 ((Expr.atom arg).shift 1 0)).shift (-1) 0
+def Expr.betaReduce (body arg : Expr) : Expr :=
+  (body.subst 0 (arg.shift 1 0)).shift (-1) 0
 
 inductive IsLocalReduction : Expr → Expr → Prop where
   | choiceFail (e) : IsLocalReduction (.choice .fail e) e
-  | choiceExpose (v : Atom) (a b : Expr) :
-      IsLocalReduction (.choice (.choice (.atom v) a) b) (.choice (.atom v) (.choice a b))
+  | choiceExpose (v : Single) (a b : Expr) :
+      IsLocalReduction (.choice (.choice v a) b) (.choice v (.choice a b))
   | appFail (a) : IsLocalReduction (.app .fail a) .fail
-  | appFunctions (v : Atom) (f a : Expr) :
-      IsLocalReduction (.app (.choice (.atom v) f) a)
-        (.choice (.app (.atom v) a) (.app f a))
-  | argFail (v : Atom) : IsLocalReduction (.app (.atom v) .fail) .fail
-  | appArguments (v arg : Atom) (a : Expr) :
-      IsLocalReduction (.app (.atom v) (.choice (.atom arg) a))
-        (.choice (.app (.atom v) (.atom arg)) (.app (.atom v) a))
-  | beta (body : Expr) (arg : Atom) :
-      IsLocalReduction (.app (.atom (.lam body)) (.atom arg)) (body.betaReduce arg)
-  | splitFail (f g) : IsLocalReduction (.split .fail f g) (.app f (.atom .id))
-  | splitAtom (v : Atom) (f g : Expr) :
-      IsLocalReduction (.split (.atom v) f g) (.app (.app g (.atom v)) (.atom (.lam .fail)))
-  | splitChoice (v : Atom) (e f g : Expr) :
-      IsLocalReduction (.split (.choice (.atom v) e) f g)
-        (.app (.app g (.atom v)) (.atom (.lam (e.shift 1 0))))
+  | appFunctions (v : Single) (f a : Expr) :
+      IsLocalReduction (.app (.choice v f) a)
+        (.choice (.app v a) (.app f a))
+  | argFail (v : Single) :
+      IsLocalReduction (.app v .fail) .fail
+  | appArguments (v arg : Single) (a : Expr) :
+      IsLocalReduction (.app v (.choice arg a))
+        (.choice (.app v arg) (.app v a))
+  | beta (body : Expr) (arg : Single) :
+      IsLocalReduction (.app (.lam body) arg) (body.betaReduce arg)
+  | splitFail (f g) : IsLocalReduction (.split .fail f g) (.app f .id)
+  | splitSingle (v : Single) (f g : Expr) :
+      IsLocalReduction (.split v f g) (.app (.app g v) (.lam .fail))
+  | splitChoice (v : Single) (e f g : Expr) :
+      IsLocalReduction (.split (.choice v e) f g)
+        (.app (.app g v) (.lam (e.shift 1 0)))
+  | consFail (tail : Expr) : IsLocalReduction (.cons .fail tail) .fail
+  | consHeads (head : Single) (heads tail : Expr) :
+      IsLocalReduction (.cons (.choice head heads) tail)
+        (.choice (.cons head tail) (.cons heads tail))
+  | consTailFail (head : Single) :
+      IsLocalReduction (.cons head .fail) .fail
+  | consTails (head tail : Single) (tails : Expr) :
+      IsLocalReduction (.cons head (.choice tail tails))
+        (.choice (.cons head tail) (.cons head tails))
+  | tupleCaseFail (f g : Expr) : IsLocalReduction (.tupleCase .fail f g) .fail
+  | tupleCaseChoices (v : Single) (tail f g : Expr) :
+      IsLocalReduction (.tupleCase (.choice v tail) f g)
+        (.choice (.tupleCase v f g) (.tupleCase tail f g))
+  | tupleCaseEmpty (f g : Expr) :
+      IsLocalReduction (.tupleCase .nil f g) (.app f .id)
+  | tupleCaseCons (head : Single) (tail : TupleValue) (f g : Expr) :
+      IsLocalReduction (.tupleCase (.cons head tail) f g)
+        (.app (.app g head) tail)
 
 inductive IsHeadReduction : Expr → Expr → Prop where
   | context (H : HeadCtx) {e e'} :

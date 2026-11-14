@@ -1,0 +1,38 @@
+module
+
+public import Lot.Core.Syntax
+
+@[expose] public section
+
+namespace Lot
+
+mutual
+  inductive IsSingle : Expr → Prop where
+    | lam (body : Expr) : IsSingle (.lam body)
+    | tuple {e : Expr} : IsTupleValue e → IsSingle e
+  inductive IsTupleValue : Expr → Prop where
+    | nil : IsTupleValue .nil
+    | cons {h t : Expr} : IsSingle h → IsTupleValue t → IsTupleValue (.cons h t)
+end
+
+inductive IsHeadForm : Expr → Prop where
+  | fail : IsHeadForm .fail
+  | single {v} : IsSingle v → IsHeadForm v
+  | choice {v} (tail) : IsSingle v → IsHeadForm (.choice v tail)
+
+inductive IsValue : Expr → Prop where
+  | fail : IsValue .fail
+  | single {v} : IsSingle v → IsValue v
+  | choice {v tail} : IsSingle v → IsValue tail → IsValue (.choice v tail)
+
+abbrev Single := { e : Expr // IsSingle e }
+
+abbrev TupleValue := { e : Expr // IsTupleValue e }
+
+def Single.lam (body : Expr) : Single := ⟨.lam body, .lam body⟩
+def TupleValue.nil : TupleValue := ⟨.nil, .nil⟩
+def TupleValue.cons (head : Single) (tail : TupleValue) : TupleValue :=
+  ⟨.cons head tail, .cons head.property tail.property⟩
+def TupleValue.toSingle (t : TupleValue) : Single := ⟨t, .tuple t.property⟩
+
+end Lot

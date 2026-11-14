@@ -6,20 +6,18 @@ public import Std
 
 namespace Lot
 
-mutual
-  inductive Expr where
-    | var : Nat → Expr
-    | atom : Atom → Expr
-    | app : Expr → Expr → Expr
-    | fail : Expr
-    | choice : Expr → Expr → Expr
-    | split : Expr → Expr → Expr → Expr
-    deriving DecidableEq, Repr
-  inductive Atom where
-    | lam : Expr → Atom
-    deriving DecidableEq, Repr
-end
+inductive Expr where
+  | var : Nat → Expr
+  | lam : Expr → Expr
+  | app : Expr → Expr → Expr
+  | fail : Expr
+  | choice : Expr → Expr → Expr
+  | split : Expr → Expr → Expr → Expr
+  | nil : Expr
+  | cons : Expr → Expr → Expr
+  | tupleCase : Expr → Expr → Expr → Expr
+  deriving DecidableEq, Repr
 
-abbrev Atom.id : Atom := .lam (.var 0)
+abbrev Expr.id : Expr := .lam (.var 0)
 
 end Lot
