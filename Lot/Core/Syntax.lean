@@ -6,10 +6,19 @@ public import Std
 
 namespace Lot
 
+inductive IntOp where
+  | add | sub | mul
+  | eq | ne | lt | le | gt | ge
+  deriving DecidableEq, Repr
+
 inductive Expr where
+  | unit : Expr
+  | int : Int → Expr
+  | intOp : IntOp → Expr → Expr → Expr
   | var : Nat → Expr
   | lam : Expr → Expr
   | app : Expr → Expr → Expr
+  | index : Expr → Expr → Expr
   | fail : Expr
   | choice : Expr → Expr → Expr
   | split : Expr → Expr → Expr → Expr

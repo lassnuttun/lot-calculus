@@ -8,6 +8,8 @@ namespace Lot
 
 mutual
   inductive IsSingle : Expr → Prop where
+    | unit : IsSingle .unit
+    | int (n : Int) : IsSingle (.int n)
     | lam (body : Expr) : IsSingle (.lam body)
     | tuple {e : Expr} : IsTupleValue e → IsSingle e
   inductive IsTupleValue : Expr → Prop where
@@ -29,10 +31,17 @@ abbrev Single := { e : Expr // IsSingle e }
 
 abbrev TupleValue := { e : Expr // IsTupleValue e }
 
+def Single.unit : Single := ⟨.unit, .unit⟩
+
+def Single.int (n : Int) : Single := ⟨.int n, .int n⟩
+
 def Single.lam (body : Expr) : Single := ⟨.lam body, .lam body⟩
+
 def TupleValue.nil : TupleValue := ⟨.nil, .nil⟩
+
 def TupleValue.cons (head : Single) (tail : TupleValue) : TupleValue :=
   ⟨.cons head tail, .cons head.property tail.property⟩
+
 def TupleValue.toSingle (t : TupleValue) : Single := ⟨t, .tuple t.property⟩
 
 end Lot

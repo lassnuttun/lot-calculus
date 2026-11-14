@@ -11,6 +11,18 @@ namespace Lot
 def Expr.betaReduce (body arg : Expr) : Expr :=
   (body.subst 0 (arg.shift 1 0)).shift (-1) 0
 
+def IntOp.eval (op : IntOp) (a b : Int) : Expr :=
+  match op with
+  | .add => .int (a + b)
+  | .sub => .int (a - b)
+  | .mul => .int (a * b)
+  | .eq => if a = b then .int a else .fail
+  | .ne => if a ≠ b then .int a else .fail
+  | .lt => if a < b then .int a else .fail
+  | .le => if a ≤ b then .int a else .fail
+  | .gt => if a > b then .int a else .fail
+  | .ge => if a ≥ b then .int a else .fail
+
 inductive IsLocalReduction : Expr → Expr → Prop where
   | choiceFail (e) : IsLocalReduction (.choice .fail e) e
   | choiceExpose (v : Single) (a b : Expr) :
@@ -26,6 +38,35 @@ inductive IsLocalReduction : Expr → Expr → Prop where
         (.choice (.app v arg) (.app v a))
   | beta (body : Expr) (arg : Single) :
       IsLocalReduction (.app (.lam body) arg) (body.betaReduce arg)
+  | intOpLeftFail (op : IntOp) (e : Expr) :
+      IsLocalReduction (.intOp op .fail e) .fail
+  | intOpLeftChoices (op : IntOp) (v : Single) (tail e : Expr) :
+      IsLocalReduction (.intOp op (.choice v tail) e)
+        (.choice (.intOp op v e) (.intOp op tail e))
+  | intOpRightFail (op : IntOp) (v : Single) :
+      IsLocalReduction (.intOp op v .fail) .fail
+  | intOpRightChoices (op : IntOp) (v w : Single) (tail : Expr) :
+      IsLocalReduction (.intOp op v (.choice w tail))
+        (.choice (.intOp op v w) (.intOp op v tail))
+  | intOpEval (op : IntOp) (a b : Int) :
+      IsLocalReduction (.intOp op (.int a) (.int b)) (op.eval a b)
+  | indexTupleFail (i : Expr) : IsLocalReduction (.index .fail i) .fail
+  | indexTupleChoices (v : Single) (tail i : Expr) :
+      IsLocalReduction (.index (.choice v tail) i)
+        (.choice (.index v i) (.index tail i))
+  | indexPositionFail (v : Single) : IsLocalReduction (.index v .fail) .fail
+  | indexPositionChoices (v i : Single) (tail : Expr) :
+      IsLocalReduction (.index v (.choice i tail))
+        (.choice (.index v i) (.index v tail))
+  | indexNegative (t : TupleValue) (n : Nat) :
+      IsLocalReduction (.index t (.int (-(Int.ofNat n + 1)))) .fail
+  | indexEmpty (n : Nat) :
+      IsLocalReduction (.index .nil (.int (Int.ofNat n))) .fail
+  | indexZero (head : Single) (tail : TupleValue) :
+      IsLocalReduction (.index (.cons head tail) (.int 0)) head
+  | indexSucc (head : Single) (tail : TupleValue) (n : Nat) :
+      IsLocalReduction (.index (.cons head tail) (.int (Int.ofNat (n + 1))))
+        (.index tail (.int (Int.ofNat n)))
   | splitFail (f g) : IsLocalReduction (.split .fail f g) f.force
   | splitSingle (v : Single) (f g : Expr) :
       IsLocalReduction (.split v f g) (.app (.app g v) Expr.fail.delay)
