@@ -6,8 +6,8 @@ public import Lot.Core.Reduction
 
 namespace Lot
 
-theorem IsReduction.preservesClosed {e e' : Expr}
-    (h : IsReduction e e') (he : e.IsClosed) : e'.IsClosed := by
+theorem IsMultiReduction.preservesClosed {e e' : Expr}
+    (h : IsMultiReduction e e') (he : e.IsClosed) : e'.IsClosed := by
   sorry
 
 end Lot
