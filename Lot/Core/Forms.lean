@@ -22,10 +22,13 @@ inductive IsHeadForm : Expr → Prop where
   | single {v} : IsSingle v → IsHeadForm v
   | choice {v} (tail) : IsSingle v → IsHeadForm (.choice v tail)
 
+inductive IsSuccess : Expr → Prop where
+  | single {v} : IsSingle v → IsSuccess v
+  | choice {v tail} : IsSingle v → IsSuccess tail → IsSuccess (.choice v tail)
+
 inductive IsValue : Expr → Prop where
   | fail : IsValue .fail
-  | single {v} : IsSingle v → IsValue v
-  | choice {v tail} : IsSingle v → IsValue tail → IsValue (.choice v tail)
+  | success {v} : IsSuccess v → IsValue v
 
 abbrev Single := { e : Expr // IsSingle e }
 

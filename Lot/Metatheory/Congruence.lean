@@ -58,7 +58,9 @@ namespace IsReduction
 
 theorem choiceRight (a : Expr) (ha : IsSingle a) {b b' : Expr}
     (h : IsReduction b b') : IsReduction (.choice a b) (.choice a b') := by
-  cases h with | context R h => exact .context (.choiceRight a ha R) h
+  cases h with
+  | context R h => exact .context (.choiceRight a ha R) h
+  | choiceFail R v => exact .choiceFail (.choiceRight a ha R) v
 
 end IsReduction
 

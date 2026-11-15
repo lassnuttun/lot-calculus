@@ -108,6 +108,7 @@ elab_rules : tactic
 syntax "reduction_step" : tactic
 macro_rules
   | `(tactic| reduction_step) => `(tactic| first
+    | (refine IsReduction.choiceFail .hole ⟨_, ?_⟩; completed)
     | (apply IsReduction.context .hole; head_step)
     | (apply IsReduction.choiceRight; completed; reduction_step))
 

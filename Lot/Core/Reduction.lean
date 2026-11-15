@@ -99,6 +99,8 @@ inductive IsHeadReduction : Expr → Expr → Prop where
 inductive IsReduction : Expr → Expr → Prop where
   | context (R : ValueCtx) {e e'} :
       IsHeadReduction e e' → IsReduction (R.plug e) (R.plug e')
+  | choiceFail (R : ValueCtx) (v : Single) :
+      IsReduction (R.plug (.choice v .fail)) (R.plug v)
 
 abbrev IsMultiReduction := Relation.ReflTransGen IsReduction
 
