@@ -7,17 +7,13 @@ public import Lot.Core.Syntax
 namespace Lot
 
 def Expr.IsWellScoped (depth : Nat) : Expr → Prop
-  | .unit | .int _ => True
   | .var n => n < depth
-  | .lam e₁ => e₁.IsWellScoped (depth + 1)
-  | .app e₁ e₂ | .index e₁ e₂ | .intOp _ e₁ e₂ => e₁.IsWellScoped depth ∧ e₂.IsWellScoped depth
-  | .fail | .nil => True
-  | .choice e₁ e₂ => e₁.IsWellScoped depth ∧ e₂.IsWellScoped depth
-  | .split e₁ e₂ e₃ =>
-      e₁.IsWellScoped depth ∧ e₂.IsWellScoped depth ∧ e₃.IsWellScoped depth
-  | .cons e₁ e₂ => e₁.IsWellScoped depth ∧ e₂.IsWellScoped depth
-  | .tupleCase e₁ e₂ e₃ =>
-      e₁.IsWellScoped depth ∧ e₂.IsWellScoped depth ∧ e₃.IsWellScoped depth
+  | .lam b => b.IsWellScoped (depth + 1)
+  | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
+      a.IsWellScoped depth ∧ b.IsWellScoped depth
+  | .split a b c | .tupleCase a b c =>
+      a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
+  | _ => True
 
 abbrev Expr.IsClosed (e : Expr) : Prop := e.IsWellScoped 0
 
