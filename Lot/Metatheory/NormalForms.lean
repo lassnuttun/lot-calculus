@@ -11,16 +11,17 @@ def Expr.IsNormalForm (e : Expr) : Prop :=
 
 theorem IsSuccess.step_eq_none {e : Expr} (h : IsSuccess e) : e.step = none := by
   induction h with
-  | single h => exact h.step_eq_none
-  | choice h t ih =>
-    rw [Expr.step_choice h]
-    rename_i v tail
+  | val v => rfl
+  | choice v t ih =>
+    rename_i tail
     have ht : tail ≠ Expr.fail := by
       intro he
-      cases t <;> first | exact (‹IsSingle _›.ne_fail he) | contradiction
-    simp [ht, ih]
+      cases he
+      cases t
+    rw [Expr.step_choice ht, ih]
+    rfl
 
-theorem IsValue.isNormalForm {e : Expr} (h : IsValue e) : e.IsNormalForm := by
+theorem IsResult.isNormalForm {e : Expr} (h : IsResult e) : e.IsNormalForm := by
   intro e' hr
   have hs : e.step = none := by
     cases h with

@@ -1,26 +1,40 @@
 module
 
 public import Lot.Core.Reduction
+public import Lot.Metatheory.Induction
 
 @[expose] public section
 namespace Lot
 
-def Expr.IsWellScopedAvoiding (depth hole : Nat) : Expr → Prop
-  | .var n => n < depth ∧ n ≠ hole
-  | .lam b => b.IsWellScopedAvoiding (depth + 1) (hole + 1)
-  | .fix a => a.IsWellScopedAvoiding depth hole
-  | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
-      a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
-  | .split a b c | .tupleCase a b c =>
-      a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole ∧
-        c.IsWellScopedAvoiding depth hole
-  | _ => True
+mutual
+  def Expr.IsWellScopedAvoiding (depth hole : Nat) : Expr → Prop
+    | .val v => v.IsWellScopedAvoiding depth hole
+    | .var n => n < depth ∧ n ≠ hole
+    | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
+        a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
+    | .fix a => a.IsWellScopedAvoiding depth hole
+    | .split a b c | .tupleCase a b c =>
+        a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole ∧
+          c.IsWellScopedAvoiding depth hole
+    | .fail => True
+
+  def Value.IsWellScopedAvoiding (depth hole : Nat) : Value → Prop
+    | .unit | .int _ => True
+    | .lam b => b.IsWellScopedAvoiding (depth + 1) (hole + 1)
+    | .tuple t => t.IsWellScopedAvoiding depth hole
+
+  def Tuple.IsWellScopedAvoiding (depth hole : Nat) : Tuple → Prop
+    | .nil => True
+    | .cons v t => v.IsWellScopedAvoiding depth hole ∧ t.IsWellScopedAvoiding depth hole
+end
 
 theorem Expr.IsWellScoped.shiftUp_avoidsInsertedBinder {e : Expr} {depth cutoff : Nat}
     (h : e.IsWellScoped depth) (hc : cutoff ≤ depth) :
     (e.shift 1 cutoff).IsWellScopedAvoiding (depth + 1) cutoff := by
   induction e generalizing depth cutoff <;>
-    simp_all [Expr.shift, Expr.IsWellScoped, Expr.IsWellScopedAvoiding]
+    simp_all [Expr.shift, Value.shift, Tuple.shift,
+      Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped,
+      Expr.IsWellScopedAvoiding, Value.IsWellScopedAvoiding, Tuple.IsWellScopedAvoiding]
   case var n =>
     simp only [shiftIndex]
     split <;> (try simp_all) <;> omega
@@ -29,7 +43,8 @@ theorem Expr.IsWellScopedAvoiding.shiftUp_preservesAvoidance {e : Expr} {depth h
     (h : e.IsWellScopedAvoiding depth hole) (hc : cutoff ≤ depth) (hh : cutoff ≤ hole) :
     (e.shift 1 cutoff).IsWellScopedAvoiding (depth + 1) (hole + 1) := by
   induction e generalizing depth hole cutoff <;>
-    simp_all [Expr.shift, Expr.IsWellScopedAvoiding]
+    simp_all [Expr.shift, Value.shift, Tuple.shift,
+      Expr.IsWellScopedAvoiding, Value.IsWellScopedAvoiding, Tuple.IsWellScopedAvoiding]
   case var n =>
     simp only [shiftIndex]
     split <;> (try simp_all)
@@ -39,7 +54,9 @@ theorem Expr.IsWellScoped.subst_avoidsTarget {e s : Expr} {depth hole : Nat}
     (h : e.IsWellScoped depth) (hs : s.IsWellScopedAvoiding depth hole) :
     (e.subst hole s).IsWellScopedAvoiding depth hole := by
   induction e generalizing depth hole s <;>
-    simp_all [Expr.subst, Expr.IsWellScoped, Expr.IsWellScopedAvoiding]
+    simp_all [Expr.subst, Value.subst, Tuple.subst,
+      Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped,
+      Expr.IsWellScopedAvoiding, Value.IsWellScopedAvoiding, Tuple.IsWellScopedAvoiding]
   case var n => split <;> simp_all [Expr.IsWellScopedAvoiding]
   case lam body ih => exact ih h (hs.shiftUp_preservesAvoidance (by omega) (by omega))
 
@@ -47,7 +64,9 @@ theorem Expr.IsWellScopedAvoiding.shiftDown_preservesScope {e : Expr} {depth hol
     (h : e.IsWellScopedAvoiding (depth + 1) hole) (hh : hole ≤ depth) :
     (e.shift (-1) hole).IsWellScoped depth := by
   induction e generalizing depth hole <;>
-    simp_all [Expr.shift, Expr.IsWellScoped, Expr.IsWellScopedAvoiding]
+    simp_all [Expr.shift, Value.shift, Tuple.shift,
+      Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped,
+      Expr.IsWellScopedAvoiding, Value.IsWellScopedAvoiding, Tuple.IsWellScopedAvoiding]
   case var n =>
     simp only [shiftIndex]
     split <;> (try simp_all) <;> omega
@@ -61,7 +80,8 @@ theorem Expr.IsWellScoped.betaReduce_preservesScope {body arg : Expr} {depth : N
 theorem Expr.IsWellScopedAvoiding.isWellScoped {e : Expr} {depth hole : Nat}
     (h : e.IsWellScopedAvoiding depth hole) : e.IsWellScoped depth := by
   induction e generalizing depth hole <;>
-    simp_all [Expr.IsWellScopedAvoiding, Expr.IsWellScoped] <;> grind
+    simp_all [Expr.IsWellScopedAvoiding, Value.IsWellScopedAvoiding, Tuple.IsWellScopedAvoiding,
+      Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped] <;> grind
 
 theorem Expr.IsWellScoped.delay_preservesScope {e : Expr} {depth : Nat} (h : e.IsWellScoped depth) :
     e.delay.IsWellScoped depth := by

@@ -6,25 +6,25 @@ public import Lot.Metatheory.Evaluation.Head
 
 namespace Lot
 
-theorem IsSingle.step_eq_none {e : Expr} (h : IsSingle e) : e.step = none := by
-  rw [Expr.step, h.headStep_eq_none]
-  have hs := h.isSingle
-  cases e <;> simp_all [Expr.isSingle]
+theorem Value.step_eq_none (v : Value) : (Expr.val v).step = none := rfl
 
-theorem Expr.step_choice {v t : Expr} (h : IsSingle v) :
-    (Expr.choice v t).step = if t = .fail then some v else t.step.map (.choice v) := by
-  cases t <;> simp [Expr.step, (IsHeadForm.choice _ h).headStep_eq_none, h.isSingle]
+theorem Expr.step_choice_fail (v : Value) :
+    (Expr.choice (.val v) .fail).step = some (.val v) := rfl
+
+theorem Expr.step_choice {v : Value} {t : Expr} (ht : t ≠ .fail) :
+    (Expr.choice (.val v) t).step = t.step.map (.choice (.val v)) := by
+  cases t <;> first | rfl | contradiction
 
 theorem ValueCtx.step_plug {e e' : Expr} (R : ValueCtx)
     (h : e.step = some e') : (R.plug e).step = some (R.plug e') := by
   induction R with
   | hole => exact h
-  | choiceRight v hv R ih =>
-    simp only [ValueCtx.plug, Expr.step_choice hv]
+  | choiceRight v R ih =>
     have hn : R.plug e ≠ .fail := by
       intro he
-      simp [he, Expr.step, Expr.headStep] at ih
-    simp [hn, ih]
+      rw [he] at ih
+      cases ih
+    simp [ValueCtx.plug, Expr.step_choice hn, ih]
 
 theorem IsReduction.step_eq_some {e e' : Expr} (h : IsReduction e e') :
     e.step = some e' := by
@@ -33,35 +33,35 @@ theorem IsReduction.step_eq_some {e e' : Expr} (h : IsReduction e e') :
     apply R.step_plug
     unfold Expr.step
     rw [h.headStep_eq_some]
-  | choiceFail R v =>
-    apply R.step_plug
-    simp [Expr.step_choice v.property]
+  | choiceFail R v => exact R.step_plug (Expr.step_choice_fail v)
 
 theorem Expr.step_sound {e e' : Expr} (h : e.step = some e') : IsReduction e e' := by
   induction e generalizing e' with
-  | choice v t _ iht =>
-    cases hh : (Expr.choice v t).headStep with
+  | choice a t _ iht =>
+    cases hh : (Expr.choice a t).headStep with
     | some r =>
-      have hr : (Expr.choice v t).step = some r := by
+      have hr : (Expr.choice a t).step = some r := by
         unfold Expr.step
         rw [hh]
       have heq := Option.some.inj (hr.symm.trans h)
       subst e'
       exact .context .hole (Expr.headStep_eq_some_iff.mp hh)
     | none =>
-      by_cases hv : v.isSingle = true
-      · rw [Expr.step_choice (Expr.isSingle_iff.mp hv)] at h
-        split at h
+      cases a with
+      | val v =>
+        by_cases ht : t = .fail
         · subst t
+          rw [Expr.step_choice_fail] at h
           cases h
-          exact .choiceFail .hole ⟨v, Expr.isSingle_iff.mp hv⟩
-        · cases hs : t.step with
+          exact .choiceFail .hole v
+        · rw [Expr.step_choice ht] at h
+          cases hs : t.step with
           | none => simp [hs] at h
           | some t' =>
             simp only [hs, Option.map_some, Option.some.injEq] at h
             subst e'
-            exact (iht hs).choiceRight v (Expr.isSingle_iff.mp hv)
-      · cases t <;> simp [Expr.step, hh, hv] at h
+            exact (iht hs).choiceRight v
+      | _ => simp [Expr.step, hh] at h
   | _ =>
     unfold Expr.step at h
     split at h

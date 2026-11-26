@@ -9,24 +9,37 @@ namespace Lot
 inductive IntOp where
   | add | sub | mul
   | eq | ne | lt | le | gt | ge
-  deriving DecidableEq, Repr
 
-inductive Expr where
-  | unit : Expr
-  | int : Int → Expr
-  | intOp : IntOp → Expr → Expr → Expr
-  | var : Nat → Expr
-  | lam : Expr → Expr
-  | app : Expr → Expr → Expr
-  | fix : Expr → Expr
-  | index : Expr → Expr → Expr
-  | fail : Expr
-  | choice : Expr → Expr → Expr
-  | split : Expr → Expr → Expr → Expr
-  | nil : Expr
-  | cons : Expr → Expr → Expr
-  | tupleCase : Expr → Expr → Expr → Expr
-  deriving DecidableEq, Repr
+mutual
+  inductive Value where
+    | unit : Value
+    | int : Int → Value
+    | lam : Expr → Value
+    | tuple : Tuple → Value
+
+  inductive Tuple where
+    | nil : Tuple
+    | cons : Value → Tuple → Tuple
+
+  inductive Expr where
+    | val : Value → Expr
+    | var : Nat → Expr
+    | app : Expr → Expr → Expr
+    | fix : Expr → Expr
+    | intOp : IntOp → Expr → Expr → Expr
+    | index : Expr → Expr → Expr
+    | fail : Expr
+    | choice : Expr → Expr → Expr
+    | split : Expr → Expr → Expr → Expr
+    | cons : Expr → Expr → Expr
+    | tupleCase : Expr → Expr → Expr → Expr
+end
+
+abbrev Expr.unit : Expr := .val .unit
+abbrev Expr.int (n : Int) : Expr := .val (.int n)
+abbrev Expr.lam (body : Expr) : Expr := .val (.lam body)
+abbrev Expr.tuple (t : Tuple) : Expr := .val (.tuple t)
+abbrev Expr.nil : Expr := .tuple .nil
 
 abbrev Expr.id : Expr := .lam (.var 0)
 

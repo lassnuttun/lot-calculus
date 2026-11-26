@@ -8,13 +8,12 @@ namespace Lot
 
 theorem IntOp.eval_isWellScoped (op : IntOp) (a b : Int) (depth : Nat) :
     (op.eval a b).IsWellScoped depth := by
-  cases op <;> simp [IntOp.eval, Expr.IsWellScoped] <;>
-    split <;> trivial
+  cases op <;> simp only [IntOp.eval] <;> (try split) <;> trivial
 
 theorem IsLocalReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
     (h : IsLocalReduction e e') (he : e.IsWellScoped depth) :
     e'.IsWellScoped depth := by
-  cases h <;> simp_all [Expr.IsWellScoped, Expr.force]
+  cases h <;> simp_all [Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped, Expr.force]
   all_goals first
     | exact Expr.IsWellScoped.betaReduce_preservesScope he.1 he.2
     | exact Expr.IsWellScoped.betaReduce_preservesScope he he

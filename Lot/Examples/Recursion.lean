@@ -10,20 +10,20 @@ def fact : Expr :=
     (.intOp .mul (.var 0) (.app (.var 1) (.intOp .sub (.var 0) (.int 1)))))))
 
 -- fact 3 → 6
-example : IsMultiReduction (.app fact (.int 3)) (.int 6) := by
+example : Evaluates (.app fact (.int 3)) (.int 6) := by
   dsimp [fact, ifThenElse, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- fact (2 | 3) → 2 | 6
 -- Each argument result gets its own recursive computation.
-example : IsMultiReduction (.app fact (.choice (.int 2) (.int 3)))
+example : Evaluates (.app fact (.choice (.int 2) (.int 3)))
     (.choice (.int 2) (.int 6)) := by
   dsimp [fact, ifThenElse, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- fix fail → fail
 -- Without a function there is no fixed point.
-example : IsMultiReduction (.fix .fail) .fail := by
+example : Evaluates (.fix .fail) .fail := by
   derive_result
 
 end Lot.Examples.Recursion

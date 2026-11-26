@@ -8,11 +8,14 @@ macro_rules
 
 syntax "derive_result" : tactic
 macro_rules
-  | `(tactic| derive_result) => `(tactic| solve |
-    repeat
-      first
-      | exact Relation.ReflTransGen.refl
-      | (refine Relation.ReflTransGen.head (by reduction_step) ?_
-         try dsimp [Lot.Expr.betaReduce, Lot.Expr.subst, Lot.Expr.shift, shiftIndex, IntOp.eval]))
+  | `(tactic| derive_result) => `(tactic| (
+    refine And.intro ?_
+      (by first | exact Lot.IsResult.fail | exact Lot.IsResult.success (by repeat constructor))
+    solve |
+      repeat
+        first
+        | exact Relation.ReflTransGen.refl
+        | (refine Relation.ReflTransGen.head (by reduction_step) ?_
+           try dsimp [Lot.Expr.betaReduce, Lot.Expr.subst, Lot.Expr.shift, shiftIndex, IntOp.eval])))
 
 end Lot.Examples.ReductionTactics
