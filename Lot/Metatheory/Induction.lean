@@ -14,6 +14,7 @@ theorem Expr.induct {motive : Expr → Prop}
     (tupleNil : motive (.val (.tuple .nil)))
     (tupleCons : ∀ v t, motive (.val v) → motive (.val (.tuple t)) →
       motive (.val (.tuple (.cons v t))))
+    (loc : ∀ ℓ, motive (.val (.loc ℓ)))
     (var : ∀ n, motive (.var n))
     (app : ∀ a b, motive a → motive b → motive (.app a b))
     (fix : ∀ a, motive a → motive (.fix a))
@@ -23,10 +24,15 @@ theorem Expr.induct {motive : Expr → Prop}
     (choice : ∀ a b, motive a → motive b → motive (.choice a b))
     (split : ∀ a b c, motive a → motive b → motive c → motive (.split a b c))
     (cons : ∀ a b, motive a → motive b → motive (.cons a b))
-    (tupleCase : ∀ a b c, motive a → motive b → motive c → motive (.tupleCase a b c)) :
+    (tupleCase : ∀ a b c, motive a → motive b → motive c → motive (.tupleCase a b c))
+    (ref : ∀ a, motive a → motive (.ref a))
+    (deref : ∀ a, motive a → motive (.deref a))
+    (assign : ∀ a b, motive a → motive b → motive (.assign a b))
+    (save : ∀ σ₀ e, motive e → motive (.save σ₀ e)) :
     ∀ e, motive e :=
-  @Expr.rec (fun v => motive (.val v)) (fun t => motive (.val (.tuple t))) motive
-    unit int (fun b ih => lam b ih) (fun _ ih => ih) tupleNil tupleCons (fun _ ih => ih)
-    var app fix intOp index fail choice split cons tupleCase
+  @Expr.rec (fun v => motive (.val v)) (fun t => motive (.val (.tuple t))) motive (fun _ => True)
+    unit int (fun b ih => lam b ih) (fun _ ih => ih) loc tupleNil tupleCons (fun _ ih => ih)
+    var app fix intOp index fail choice split cons tupleCase ref deref assign
+    (fun σ₀ e _ ih => save σ₀ e ih) trivial (fun _ _ _ _ => trivial)
 
 end Lot

@@ -12,19 +12,25 @@ mutual
     | .var n => n < depth
     | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
         a.IsWellScoped depth ∧ b.IsWellScoped depth
-    | .fix a => a.IsWellScoped depth
+    | .fix a | .ref a | .deref a => a.IsWellScoped depth
+    | .assign a b => a.IsWellScoped depth ∧ b.IsWellScoped depth
     | .split a b c | .tupleCase a b c =>
         a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
     | .fail => True
+    | .save σ₀ e => Value.IsWellScopedList 0 σ₀ ∧ e.IsWellScoped depth
 
   def Value.IsWellScoped (depth : Nat) : Value → Prop
-    | .unit | .int _ => True
+    | .unit | .int _ | .loc _ => True
     | .lam b => b.IsWellScoped (depth + 1)
     | .tuple t => t.IsWellScoped depth
 
   def Tuple.IsWellScoped (depth : Nat) : Tuple → Prop
     | .nil => True
     | .cons v t => v.IsWellScoped depth ∧ t.IsWellScoped depth
+
+  def Value.IsWellScopedList (depth : Nat) : List Value → Prop
+    | [] => True
+    | v :: vs => v.IsWellScoped depth ∧ Value.IsWellScopedList depth vs
 end
 
 abbrev Expr.IsClosed (e : Expr) : Prop := e.IsWellScoped 0
@@ -48,6 +54,10 @@ mutual
     | .cons e₁ e₂ => .cons (e₁.shift i c) (e₂.shift i c)
     | .tupleCase e₁ e₂ e₃ =>
         .tupleCase (e₁.shift i c) (e₂.shift i c) (e₃.shift i c)
+    | .ref e₁ => .ref (e₁.shift i c)
+    | .deref e₁ => .deref (e₁.shift i c)
+    | .assign e₁ e₂ => .assign (e₁.shift i c) (e₂.shift i c)
+    | .save σ₀ e₁ => .save σ₀ (e₁.shift i c)
 
   def Value.shift (v : Value) (i : Int) (c : Nat) : Value :=
     match v with
@@ -55,6 +65,7 @@ mutual
     | .int n => .int n
     | .lam b => .lam (b.shift i (c + 1))
     | .tuple t => .tuple (t.shift i c)
+    | .loc ℓ => .loc ℓ
 
   def Tuple.shift (t : Tuple) (i : Int) (c : Nat) : Tuple :=
     match t with
@@ -78,6 +89,10 @@ mutual
     | .cons e₁ e₂ => .cons (e₁.subst m s) (e₂.subst m s)
     | .tupleCase e₁ e₂ e₃ =>
         .tupleCase (e₁.subst m s) (e₂.subst m s) (e₃.subst m s)
+    | .ref e₁ => .ref (e₁.subst m s)
+    | .deref e₁ => .deref (e₁.subst m s)
+    | .assign e₁ e₂ => .assign (e₁.subst m s) (e₂.subst m s)
+    | .save σ₀ e₁ => .save σ₀ (e₁.subst m s)
 
   def Value.subst (v : Value) (m : Nat) (s : Expr) : Value :=
     match v with
@@ -85,6 +100,7 @@ mutual
     | .int n => .int n
     | .lam b => .lam (b.subst (m + 1) (s.shift 1 0))
     | .tuple t => .tuple (t.subst m s)
+    | .loc ℓ => .loc ℓ
 
   def Tuple.subst (t : Tuple) (m : Nat) (s : Expr) : Tuple :=
     match t with

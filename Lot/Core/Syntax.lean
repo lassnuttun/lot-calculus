@@ -16,6 +16,7 @@ mutual
     | int : Int → Value
     | lam : Expr → Value
     | tuple : Tuple → Value
+    | loc : Nat → Value
 
   inductive Tuple where
     | nil : Tuple
@@ -33,6 +34,10 @@ mutual
     | split : Expr → Expr → Expr → Expr
     | cons : Expr → Expr → Expr
     | tupleCase : Expr → Expr → Expr → Expr
+    | ref : Expr → Expr
+    | deref : Expr → Expr
+    | assign : Expr → Expr → Expr
+    | save : List Value → Expr → Expr
 end
 
 abbrev Expr.unit : Expr := .val .unit
@@ -40,6 +45,7 @@ abbrev Expr.int (n : Int) : Expr := .val (.int n)
 abbrev Expr.lam (body : Expr) : Expr := .val (.lam body)
 abbrev Expr.tuple (t : Tuple) : Expr := .val (.tuple t)
 abbrev Expr.nil : Expr := .tuple .nil
+abbrev Expr.loc (ℓ : Nat) : Expr := .val (.loc ℓ)
 
 abbrev Expr.id : Expr := .lam (.var 0)
 

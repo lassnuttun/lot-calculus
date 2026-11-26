@@ -12,14 +12,16 @@ mutual
     | .var n => n < depth ∧ n ≠ hole
     | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
         a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
-    | .fix a => a.IsWellScopedAvoiding depth hole
+    | .fix a | .ref a | .deref a => a.IsWellScopedAvoiding depth hole
+    | .assign a b => a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
     | .split a b c | .tupleCase a b c =>
         a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole ∧
           c.IsWellScopedAvoiding depth hole
     | .fail => True
+    | .save σ₀ e => Value.IsWellScopedList 0 σ₀ ∧ e.IsWellScopedAvoiding depth hole
 
   def Value.IsWellScopedAvoiding (depth hole : Nat) : Value → Prop
-    | .unit | .int _ => True
+    | .unit | .int _ | .loc _ => True
     | .lam b => b.IsWellScopedAvoiding (depth + 1) (hole + 1)
     | .tuple t => t.IsWellScopedAvoiding depth hole
 
