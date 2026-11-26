@@ -9,6 +9,7 @@ namespace Lot
 def Expr.IsWellScoped (depth : Nat) : Expr → Prop
   | .var n => n < depth
   | .lam b => b.IsWellScoped (depth + 1)
+  | .fix a => a.IsWellScoped depth
   | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
       a.IsWellScoped depth ∧ b.IsWellScoped depth
   | .split a b c | .tupleCase a b c =>
@@ -28,6 +29,7 @@ def Expr.shift (e : Expr) (i : Int) (c : Nat) : Expr :=
   | .var n => .var (shiftIndex i c n)
   | .lam e₁ => .lam (e₁.shift i (c + 1))
   | .app e₁ e₂ => .app (e₁.shift i c) (e₂.shift i c)
+  | .fix e₁ => .fix (e₁.shift i c)
   | .index e₁ e₂ => .index (e₁.shift i c) (e₂.shift i c)
   | .fail => .fail
   | .nil => .nil
@@ -46,6 +48,7 @@ def Expr.subst (e : Expr) (m : Nat) (s : Expr) : Expr :=
   | .var n => if n = m then s else .var n
   | .lam e₁ => .lam (e₁.subst (m + 1) (s.shift 1 0))
   | .app e₁ e₂ => .app (e₁.subst m s) (e₂.subst m s)
+  | .fix e₁ => .fix (e₁.subst m s)
   | .index e₁ e₂ => .index (e₁.subst m s) (e₂.subst m s)
   | .fail => .fail
   | .nil => .nil

@@ -17,6 +17,7 @@ theorem IsLocalReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
   cases h <;> simp_all [Expr.IsWellScoped, Expr.force]
   all_goals first
     | exact Expr.IsWellScoped.betaReduce_preservesScope he.1 he.2
+    | exact Expr.IsWellScoped.betaReduce_preservesScope he he
     | exact IntOp.eval_isWellScoped _ _ _ _
     | exact Expr.IsWellScoped.delay_preservesScope (by trivial)
     | exact Expr.IsWellScoped.delay_preservesScope he.1.2

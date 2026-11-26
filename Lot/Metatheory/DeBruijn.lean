@@ -8,6 +8,7 @@ namespace Lot
 def Expr.IsWellScopedAvoiding (depth hole : Nat) : Expr → Prop
   | .var n => n < depth ∧ n ≠ hole
   | .lam b => b.IsWellScopedAvoiding (depth + 1) (hole + 1)
+  | .fix a => a.IsWellScopedAvoiding depth hole
   | .app a b | .index a b | .intOp _ a b | .choice a b | .cons a b =>
       a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
   | .split a b c | .tupleCase a b c =>

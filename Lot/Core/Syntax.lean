@@ -18,6 +18,7 @@ inductive Expr where
   | var : Nat → Expr
   | lam : Expr → Expr
   | app : Expr → Expr → Expr
+  | fix : Expr → Expr
   | index : Expr → Expr → Expr
   | fail : Expr
   | choice : Expr → Expr → Expr

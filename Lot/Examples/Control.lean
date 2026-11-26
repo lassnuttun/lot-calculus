@@ -78,7 +78,7 @@ example : IsMultiReduction
 example : IsMultiReduction
     (forLoop (.app (.lam (Expr.delay (.var 0))) (.choice (.int 1) (.int 2))))
     (.cons (.int 1) (.cons (.int 2) .nil)) := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = [1, 2]) do x → [[1, 2]]
@@ -86,21 +86,21 @@ example : IsMultiReduction
 example : IsMultiReduction
     (forLoop (.app (.lam (Expr.delay (.var 0))) (.cons (.int 1) (.cons (.int 2) .nil))))
     (.cons (.cons (.int 1) (.cons (.int 2) .nil)) .nil) := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = []) do x → [[]]
 -- An empty tuple is still one result.
 example : IsMultiReduction
     (forLoop (.app (.lam (Expr.delay (.var 0))) .nil)) (.cons .nil .nil) := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = fail) do x → []
 -- The generator produces no results, so the loop returns an empty tuple.
 example : IsMultiReduction
     (forLoop (.app (.lam (Expr.delay (.var 0))) .fail)) .nil := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 /-- Bind x to each successful result of (1 | 2 | 3) > 1, then delay returning x.
@@ -117,7 +117,7 @@ example : IsMultiReduction (ifThenElse successfulValues (.int 0)) (.int 2) := by
 
 -- for (x = (1 | 2 | 3) > 1) do x → [2, 3]
 example : IsMultiReduction (forLoop successfulValues) (.cons (.int 2) (.cons (.int 3) .nil)) := by
-  dsimp [successfulValues, forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [successfulValues, forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = 1 | 2; x > 1) do x → [2]
@@ -127,7 +127,7 @@ example : IsMultiReduction
       .app (.lam (Expr.delay (.var 1))) (.intOp .gt (.var 0) (.int 1))))
       (.choice (.int 1) (.int 2))))
     (.cons (.int 2) .nil) := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = 1 | 2) do (x > 1) → fail
@@ -136,7 +136,7 @@ example : IsMultiReduction
     (forLoop (.app (.lam (Expr.delay (.intOp .gt (.var 0) (.int 1))))
       (.choice (.int 1) (.int 2))))
     .fail := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 -- for (x = 1 | 2) do (x | x + 10) → [1, 2] | [1, 12] | [11, 2] | [11, 12]
@@ -149,7 +149,7 @@ example : IsMultiReduction
       (.choice (.cons (.int 1) (.cons (.int 12) .nil))
         (.choice (.cons (.int 11) (.cons (.int 2) .nil))
           (.cons (.int 11) (.cons (.int 12) .nil))))) := by
-  dsimp [forLoop, zFix, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  dsimp [forLoop, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
 end Lot.Examples.Control

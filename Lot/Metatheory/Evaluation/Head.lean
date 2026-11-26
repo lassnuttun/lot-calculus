@@ -122,6 +122,12 @@ theorem Expr.headStep_sound {e e' : Expr} (h : e.headStep = some e') :
           exact (ihb ‹_›).intOpRight op a (Expr.isSingle_iff.mp ‹_›)
         · exact local_sound h
       · exact local_sound h
+  | fix a iha =>
+    rw [Expr.headStep] at h
+    split at h
+    · cases h
+      exact (iha ‹_›).fixBody
+    · exact local_sound h
   | choice a b iha _ =>
     rw [Expr.headStep] at h
     split at h

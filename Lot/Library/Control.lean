@@ -1,7 +1,6 @@
 module
 
 public import Lot.Core.DeBruijn
-public import Lot.Library.Recursion
 
 @[expose] public section
 
@@ -32,7 +31,7 @@ Each success produces a body thunk; forLoop calls it before resuming the generat
 def forLoop (p : Expr) : Expr :=
   let f : Expr := .lam .nil
   let g : Expr :=
-    .app zFix (
+    .fix (
       .lam (
         .lam (
           .lam (

@@ -38,6 +38,11 @@ inductive IsLocalReduction : Expr → Expr → Prop where
         (.choice (.app v arg) (.app v a))
   | beta (body : Expr) (arg : Single) :
       IsLocalReduction (.app (.lam body) arg) (body.betaReduce arg)
+  | fixFail : IsLocalReduction (.fix .fail) .fail
+  | fixChoices (v : Single) (tail : Expr) :
+      IsLocalReduction (.fix (.choice v tail)) (.choice (.fix v) (.fix tail))
+  | fixUnfold (body : Expr) :
+      IsLocalReduction (.fix (.lam body)) (body.betaReduce (.fix (.lam body)))
   | intOpLeftFail (op : IntOp) (e : Expr) :
       IsLocalReduction (.intOp op .fail e) .fail
   | intOpLeftChoices (op : IntOp) (v : Single) (tail e : Expr) :

@@ -20,6 +20,10 @@ def Expr.localStep : Expr → Option Expr
       if v.isSingle && a.isSingle then some (.choice (.app v a) (.app v b)) else none
   | .app (.lam body) a =>
       if a.isSingle then some (body.betaReduce a) else none
+  | .fix .fail => some .fail
+  | .fix (.choice v t) =>
+      if v.isSingle then some (.choice (.fix v) (.fix t)) else none
+  | .fix (.lam body) => some (body.betaReduce (.fix (.lam body)))
   | .intOp _ .fail _ => some .fail
   | .intOp op (.choice v t) e =>
       if v.isSingle then some (.choice (.intOp op v e) (.intOp op t e)) else none
@@ -72,6 +76,10 @@ def Expr.headStep (e : Expr) : Option Expr :=
           | some a' => some (.app f a')
           | none => e.localStep
         else e.localStep
+  | .fix a =>
+      match a.headStep with
+      | some a' => some (.fix a')
+      | none => e.localStep
   | .index t i =>
       match t.headStep with
       | some t' => some (.index t' i)

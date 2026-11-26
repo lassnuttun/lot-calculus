@@ -24,6 +24,9 @@ theorem Expr.localStep_sound {e e' : Expr} (h : e.localStep = some e') :
     | (refine .argFail ⟨_, ?_⟩; assumption)
     | (refine .appArguments ⟨_, ?_⟩ ⟨_, ?_⟩ _ <;> assumption)
     | (refine .beta _ ⟨_, ?_⟩; assumption)
+    | exact .fixFail
+    | (refine .fixChoices ⟨_, ?_⟩ _; assumption)
+    | exact .fixUnfold _
     | exact .intOpLeftFail _ _
     | (refine .intOpLeftChoices _ ⟨_, ?_⟩ _ _; assumption)
     | (refine .intOpRightFail _ ⟨_, ?_⟩; assumption)

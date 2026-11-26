@@ -16,6 +16,10 @@ theorem appRight (f : Expr) (hf : IsSingle f) {a a' : Expr}
     (h : IsHeadReduction a a') : IsHeadReduction (.app f a) (.app f a') := by
   cases h with | context H h => exact .context (.appRight f hf H) h
 
+theorem fixBody {e e' : Expr} (h : IsHeadReduction e e') :
+    IsHeadReduction (.fix e) (.fix e') := by
+  cases h with | context H h => exact .context (.fixBody H) h
+
 theorem choiceLeft {a a' : Expr} (b : Expr) (h : IsHeadReduction a a') :
     IsHeadReduction (.choice a b) (.choice a' b) := by
   cases h with | context H h => exact .context (.choiceLeft H b) h
