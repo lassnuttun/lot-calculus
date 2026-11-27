@@ -6,53 +6,78 @@ public import Lot.Metatheory.DeBruijn
 
 namespace Lot
 
+def Config.IsClosed (c : Config) : Prop :=
+  c.1.IsClosed ∧ c.2.IsClosed
+
+theorem Store.isClosed_iff {σ : Store} : σ.IsClosed ↔ ∀ v ∈ σ, v.IsWellScoped 0 := by
+  induction σ with
+  | nil => simp [Store.IsClosed]
+  | cons v σ ih => simp [Store.IsClosed, ih]
+
 theorem IntOp.eval_isWellScoped (op : IntOp) (a b : Int) (depth : Nat) :
     (op.eval a b).IsWellScoped depth := by
   cases op <;> simp only [IntOp.eval] <;> (try split) <;> trivial
 
-theorem IsLocalReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
-    (h : IsLocalReduction e e') (he : e.IsWellScoped depth) :
-    e'.IsWellScoped depth := by
-  cases h <;> simp_all [Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped, Expr.force]
-  all_goals first
-    | exact Expr.IsWellScoped.betaReduce_preservesScope he.1 he.2
-    | exact Expr.IsWellScoped.betaReduce_preservesScope he he
-    | exact IntOp.eval_isWellScoped _ _ _ _
-    | exact Expr.IsWellScoped.delay_preservesScope (by trivial)
-    | exact Expr.IsWellScoped.delay_preservesScope he.1.2
+theorem EvalCtx.isWellScoped_of_plug {e : Expr} {depth : Nat} (E : EvalCtx)
+    (h : (E.plug e).IsWellScoped depth) : e.IsWellScoped depth := by
+  induction E with
+  | hole => exact h
+  | ordinary O E ih => cases O <;> simp_all [EvalCtx.plug, OrdinaryCtx.plug, Expr.IsWellScoped]
+  | _ => simp_all [EvalCtx.plug, Expr.IsWellScoped]
 
-theorem HeadCtx.preservesWellScoped {e e' : Expr} {depth : Nat} (H : HeadCtx)
-    (h : e.IsWellScoped depth → e'.IsWellScoped depth)
-    (he : (H.plug e).IsWellScoped depth) : (H.plug e').IsWellScoped depth := by
-  induction H <;> simp_all [HeadCtx.plug, Expr.IsWellScoped]
+theorem EvalCtx.isWellScoped_plug {e e' : Expr} {depth : Nat} (E : EvalCtx)
+    (h : (E.plug e).IsWellScoped depth) (h' : e'.IsWellScoped depth) :
+    (E.plug e').IsWellScoped depth := by
+  induction E with
+  | hole => exact h'
+  | ordinary O E ih => cases O <;> simp_all [EvalCtx.plug, OrdinaryCtx.plug, Expr.IsWellScoped]
+  | _ => simp_all [EvalCtx.plug, Expr.IsWellScoped]
 
-theorem ValueCtx.preservesWellScoped {e e' : Expr} {depth : Nat} (R : ValueCtx)
-    (h : e.IsWellScoped depth → e'.IsWellScoped depth)
-    (he : (R.plug e).IsWellScoped depth) : (R.plug e').IsWellScoped depth := by
-  induction R <;> simp_all [ValueCtx.plug, Expr.IsWellScoped]
-
-theorem IsHeadReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
-    (h : IsHeadReduction e e') (he : e.IsWellScoped depth) :
-    e'.IsWellScoped depth := by
-  cases h with
-  | context H h => exact H.preservesWellScoped h.preservesWellScoped he
-
-theorem IsReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
-    (h : IsReduction e e') (he : e.IsWellScoped depth) :
-    e'.IsWellScoped depth := by
-  cases h with
-  | context R h => exact R.preservesWellScoped h.preservesWellScoped he
-  | choiceFail R v => exact R.preservesWellScoped And.left he
-
-theorem IsMultiReduction.preservesWellScoped {e e' : Expr} {depth : Nat}
-    (h : IsMultiReduction e e') (he : e.IsWellScoped depth) :
-    e'.IsWellScoped depth := by
+theorem IsReduction.preservesClosed {c c' : Config} (h : IsReduction c c') (hc : c.IsClosed) :
+    c'.IsClosed := by
   induction h with
-  | refl => exact he
-  | tail _ h ih => exact h.preservesWellScoped ih
+  | ordinaryFail O => cases O <;> simp_all [Config.IsClosed, Expr.IsWellScoped]
+  | ordinaryChoice O => cases O <;> simp_all [Config.IsClosed, OrdinaryCtx.plug, Expr.IsWellScoped]
+  | context E _ ih =>
+    obtain ⟨he, hσ⟩ := hc
+    obtain ⟨he', hσ'⟩ := ih ⟨E.isWellScoped_of_plug he, hσ⟩
+    exact ⟨E.isWellScoped_plug he he', hσ'⟩
+  | enterChoice b _ ih | enterSplit f g _ ih =>
+    obtain ⟨he, hσ⟩ := hc
+    simp only [Config.IsClosed, Expr.IsWellScoped] at he ih ⊢
+    have := ih ⟨he.1, hσ⟩
+    simp_all
+  | alloc v =>
+    simp only [Config.IsClosed, Expr.IsWellScoped, Store.isClosed_iff] at hc ⊢
+    refine ⟨trivial, fun w hw => ?_⟩
+    rcases List.mem_append.mp hw with hw | hw
+    · exact hc.2 w hw
+    · rw [List.mem_singleton.mp hw]
+      exact hc.1
+  | deref ℓ v h =>
+    simp only [Config.IsClosed, Expr.IsWellScoped, Store.isClosed_iff] at hc ⊢
+    exact ⟨hc.2 v (List.mem_of_getElem? h), hc.2⟩
+  | assign ℓ v h =>
+    simp only [Config.IsClosed, Expr.IsWellScoped, Store.isClosed_iff] at hc ⊢
+    refine ⟨trivial, fun w hw => ?_⟩
+    rcases List.mem_or_eq_of_mem_set hw with hw | rfl
+    · exact hc.2 w hw
+    · exact hc.1.2
+  | choiceRollback | splitRollback =>
+    simp_all [Config.IsClosed, Expr.IsWellScoped]
+  | _ =>
+    simp_all [Config.IsClosed, Expr.IsWellScoped, Value.IsWellScoped, Tuple.IsWellScoped,
+      Expr.force]
+    all_goals first
+      | exact Expr.IsWellScoped.betaReduce_preservesScope hc.1.1 hc.1.2
+      | exact Expr.IsWellScoped.betaReduce_preservesScope hc.1 hc.1
+      | exact IntOp.eval_isWellScoped _ _ _ _
+      | exact Expr.IsWellScoped.delay_preservesScope (by first | trivial | simp_all)
 
-theorem IsMultiReduction.preservesClosed {e e' : Expr}
-    (h : IsMultiReduction e e') (he : e.IsClosed) : e'.IsClosed := by
-  exact h.preservesWellScoped he
+theorem IsMultiReduction.preservesClosed {c c' : Config}
+    (h : IsMultiReduction c c') (hc : c.IsClosed) : c'.IsClosed := by
+  induction h with
+  | refl => exact hc
+  | tail _ h ih => exact h.preservesClosed ih
 
 end Lot

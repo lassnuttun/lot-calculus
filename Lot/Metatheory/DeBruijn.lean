@@ -18,7 +18,12 @@ mutual
         a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole ∧
           c.IsWellScopedAvoiding depth hole
     | .fail => True
-    | .save σ₀ e => Value.IsWellScopedList 0 σ₀ ∧ e.IsWellScopedAvoiding depth hole
+    | .choiceSaved (σ₀ : Store) a b =>
+        σ₀.IsClosed ∧
+          a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
+    | .splitSaved (σ₀ : Store) a b c =>
+        σ₀.IsClosed ∧ a.IsWellScopedAvoiding depth hole ∧
+          b.IsWellScopedAvoiding depth hole ∧ c.IsWellScopedAvoiding depth hole
 
   def Value.IsWellScopedAvoiding (depth hole : Nat) : Value → Prop
     | .unit | .int _ | .loc _ => True

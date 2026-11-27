@@ -28,11 +28,15 @@ theorem Expr.induct {motive : Expr → Prop}
     (ref : ∀ a, motive a → motive (.ref a))
     (deref : ∀ a, motive a → motive (.deref a))
     (assign : ∀ a b, motive a → motive b → motive (.assign a b))
-    (save : ∀ σ₀ e, motive e → motive (.save σ₀ e)) :
+    (choiceSaved : ∀ σ₀ a b, motive a → motive b → motive (.choiceSaved σ₀ a b))
+    (splitSaved : ∀ σ₀ a b c, motive a → motive b → motive c →
+      motive (.splitSaved σ₀ a b c)) :
     ∀ e, motive e :=
   @Expr.rec (fun v => motive (.val v)) (fun t => motive (.val (.tuple t))) motive (fun _ => True)
     unit int (fun b ih => lam b ih) (fun _ ih => ih) loc tupleNil tupleCons (fun _ ih => ih)
     var app fix intOp index fail choice split cons tupleCase ref deref assign
-    (fun σ₀ e _ ih => save σ₀ e ih) trivial (fun _ _ _ _ => trivial)
+    (fun σ₀ a b _ iha ihb => choiceSaved σ₀ a b iha ihb)
+    (fun σ₀ a b c _ iha ihb ihc => splitSaved σ₀ a b c iha ihb ihc)
+    trivial (fun _ _ _ _ => trivial)
 
 end Lot

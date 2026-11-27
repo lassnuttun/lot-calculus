@@ -6,33 +6,18 @@ public import Lot.Metatheory.Determinism
 
 namespace Lot
 
-def Expr.IsNormalForm (e : Expr) : Prop :=
-  ∀ e', ¬ IsReduction e e'
+def Config.IsNormalForm (c : Config) : Prop :=
+  ∀ c', ¬ IsReduction c c'
 
-theorem IsSuccess.step_eq_none {e : Expr} (h : IsSuccess e) : e.step = none := by
-  induction h with
-  | val v => rfl
-  | choice v t ih =>
-    rename_i tail
-    have ht : tail ≠ Expr.fail := by
-      intro he
-      cases he
-      cases t
-    rw [Expr.step_choice ht, ih]
-    rfl
-
-theorem IsResult.isNormalForm {e : Expr} (h : IsResult e) : e.IsNormalForm := by
-  intro e' hr
-  have hs : e.step = none := by
-    cases h with
-    | fail => rfl
-    | success h => exact h.step_eq_none
+theorem IsHeadForm.isNormalForm {e : Expr} (h : IsHeadForm e) (σ : Store) :
+    Config.IsNormalForm (e, σ) := by
+  intro c' hr
   have := hr.step_eq_some
-  rw [hs] at this
+  rw [h.step_eq_none σ] at this
   contradiction
 
-theorem IsMultiReduction.normalForm_unique {e n₁ n₂ : Expr}
-    (h₁ : IsMultiReduction e n₁) (h₂ : IsMultiReduction e n₂)
+theorem IsMultiReduction.normalForm_unique {c n₁ n₂ : Config}
+    (h₁ : IsMultiReduction c n₁) (h₂ : IsMultiReduction c n₂)
     (hn₁ : n₁.IsNormalForm) (hn₂ : n₂.IsNormalForm) : n₁ = n₂ := by
   induction h₁ using Relation.ReflTransGen.head_induction_on with
   | refl =>

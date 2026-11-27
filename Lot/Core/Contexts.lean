@@ -39,10 +39,10 @@ def OrdinaryCtx.plug : OrdinaryCtx → Expr → Expr
   | .assignVal v, x => .assign (.val v) x
 
 inductive EvalCtx where
-  | hole                                                     -- [·]
-  | ordinary (O : OrdinaryCtx) (E : EvalCtx)                 -- O[E]
-  | choiceSaved (σ₀ : List Value) (E : EvalCtx) (e : Expr)   -- E |⟨σ₀⟩ e
-  | splitSaved (σ₀ : List Value) (E : EvalCtx) (f g : Expr)  -- split⟨σ₀⟩ E f g
+  | hole                                                -- [·]
+  | ordinary (O : OrdinaryCtx) (E : EvalCtx)            -- O[E]
+  | choiceSaved (σ₀ : Store) (E : EvalCtx) (e : Expr)   -- E |⟨σ₀⟩ e
+  | splitSaved (σ₀ : Store) (E : EvalCtx) (f g : Expr)  -- split⟨σ₀⟩ E f g
 
 def EvalCtx.plug : EvalCtx → Expr → Expr
   | .hole, x => x

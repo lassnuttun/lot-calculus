@@ -23,8 +23,6 @@ def IntOp.eval (op : IntOp) (a b : Int) : Expr :=
   | .gt => if a > b then .int a else .fail
   | .ge => if a ≥ b then .int a else .fail
 
-abbrev Store := List Value
-
 abbrev Config := Expr × Store
 
 inductive IsReduction : Config → Config → Prop where

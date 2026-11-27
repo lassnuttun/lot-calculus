@@ -41,6 +41,8 @@ mutual
     | splitSaved : List Value → Expr → Expr → Expr → Expr
 end
 
+abbrev Store := List Value
+
 abbrev Expr.unit : Expr := .val .unit
 abbrev Expr.int (n : Int) : Expr := .val (.int n)
 abbrev Expr.lam (body : Expr) : Expr := .val (.lam body)

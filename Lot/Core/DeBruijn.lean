@@ -17,10 +17,10 @@ mutual
     | .split a b c | .tupleCase a b c =>
         a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
     | .fail => True
-    | .choiceSaved σ₀ a b =>
-        Value.IsWellScopedList 0 σ₀ ∧ a.IsWellScoped depth ∧ b.IsWellScoped depth
-    | .splitSaved σ₀ a b c =>
-        Value.IsWellScopedList 0 σ₀ ∧
+    | .choiceSaved (σ₀ : Store) a b =>
+        σ₀.IsClosed ∧ a.IsWellScoped depth ∧ b.IsWellScoped depth
+    | .splitSaved (σ₀ : Store) a b c =>
+        σ₀.IsClosed ∧
           a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
 
   def Value.IsWellScoped (depth : Nat) : Value → Prop
@@ -32,9 +32,9 @@ mutual
     | .nil => True
     | .cons v t => v.IsWellScoped depth ∧ t.IsWellScoped depth
 
-  def Value.IsWellScopedList (depth : Nat) : List Value → Prop
+  def Store.IsClosed : Store → Prop
     | [] => True
-    | v :: vs => v.IsWellScoped depth ∧ Value.IsWellScopedList depth vs
+    | v :: σ => v.IsWellScoped 0 ∧ Store.IsClosed σ
 end
 
 abbrev Expr.IsClosed (e : Expr) : Prop := e.IsWellScoped 0
