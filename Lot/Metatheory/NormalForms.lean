@@ -12,9 +12,9 @@ def Config.IsNormalForm (c : Config) : Prop :=
 theorem IsHeadForm.isNormalForm {e : Expr} (h : IsHeadForm e) (σ : Store) :
     Config.IsNormalForm (e, σ) := by
   intro c' hr
-  have := hr.step_eq_some
-  rw [h.step_eq_none σ] at this
-  contradiction
+  have hs := hr.step_eq_some
+  rw [h.step_eq_none σ] at hs
+  cases hs
 
 theorem IsMultiReduction.normalForm_unique {c n₁ n₂ : Config}
     (h₁ : IsMultiReduction c n₁) (h₂ : IsMultiReduction c n₂)

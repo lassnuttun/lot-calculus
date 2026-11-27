@@ -43,12 +43,10 @@ theorem EvalCtx.step_plug (E : EvalCtx) {e e' : Expr} {σ σ' : Store}
   | ordinary O E ih => exact O.step_plug ih
   | choiceSaved σ₀ E b ih | splitSaved σ₀ E f g ih =>
     simp only [EvalCtx.plug, Expr.step]
-    split
-    all_goals first
-      | (rename_i heq; rw [heq] at ih; simp at ih)
-      | simp [ih]
+    split <;> simp_all
 
-theorem IsReduction.step_eq_some {c c' : Config} (h : IsReduction c c') : c.1.step c.2 = some c' := by
+theorem IsReduction.step_eq_some {c c' : Config} (h : IsReduction c c') :
+    c.1.step c.2 = some c' := by
   induction h with
   | ordinaryFail O | ordinaryChoice O => cases O <;> rfl
   | deref ℓ v h => simp [Expr.step, h]
@@ -57,10 +55,7 @@ theorem IsReduction.step_eq_some {c c' : Config} (h : IsReduction c c') : c.1.st
   | enterChoice b _ ih | enterSplit f g _ ih =>
     dsimp only at ih ⊢
     simp only [Expr.step]
-    split
-    all_goals first
-      | simp at ih
-      | simp [ih]
+    split <;> simp_all
   | _ => rfl
 
 /-! ## Soundness: every step computed by `step` is a reduction -/
@@ -111,11 +106,16 @@ theorem Expr.step_sound {e : Expr} {σ : Store} {c : Config} (h : e.step σ = so
     simp only [Expr.step] at h
     split at h
     · split at h
-      · split at h <;> cases h
-        · exact .indexNegative _ _
-        · exact .indexEmpty _
-        · exact .indexZero _ _
-        · exact .indexSucc _ _ _
+      · split at h
+        · cases h
+          exact .indexNegative _ _
+        · cases h
+          exact .indexEmpty _
+        · cases h
+          exact .indexZero _ _
+        · cases h
+          exact .indexSucc _ _ _
+        · cases h
       · exact (OrdinaryCtx.indexPos _).stepAt_sound ihi h
     · exact (OrdinaryCtx.indexTuple i).stepAt_sound iha h
   | cons a b iha ihb =>
@@ -155,9 +155,10 @@ theorem Expr.step_sound {e : Expr} {σ : Store} {c : Config} (h : e.step σ = so
     · split at h
       · split at h
         · split at h
-          · cases h
-            exact .assign _ _ ‹_›
-          · cases h
+          next hℓ =>
+            cases h
+            exact .assign _ _ hℓ
+          next => cases h
         · cases h
       · exact (OrdinaryCtx.assignVal _).stepAt_sound ihb h
     · exact (OrdinaryCtx.assignLoc b).stepAt_sound iha h
