@@ -6,42 +6,48 @@ public import Lot.Core.Forms
 
 namespace Lot
 
-inductive HeadCtx where
-  | hole
-  | appLeft : HeadCtx → Expr → HeadCtx
-  | appRight : Value → HeadCtx → HeadCtx
-  | fixBody : HeadCtx → HeadCtx
-  | indexLeft : HeadCtx → Expr → HeadCtx
-  | indexRight : Value → HeadCtx → HeadCtx
-  | intOpLeft : IntOp → HeadCtx → Expr → HeadCtx
-  | intOpRight : IntOp → Value → HeadCtx → HeadCtx
-  | choiceLeft : HeadCtx → Expr → HeadCtx
-  | splitBody : HeadCtx → Expr → Expr → HeadCtx
-  | consLeft : HeadCtx → Expr → HeadCtx
-  | consRight : Value → HeadCtx → HeadCtx
-  | tupleCaseBody : HeadCtx → Expr → Expr → HeadCtx
+inductive OrdinaryCtx where
+  | appFun (e : Expr)                    -- [·] e
+  | appArg (v : Value)                   -- v [·]
+  | fixArg                               -- fix [·]
+  | intOpLeft (op : IntOp) (e : Expr)    -- [·] ⊕ e
+  | intOpRight (op : IntOp) (v : Value)  -- v ⊕ [·]
+  | indexTuple (e : Expr)                -- [·][e]
+  | indexPos (v : Value)                 -- v[[·]]
+  | consHead (e : Expr)                  -- [·] :: e
+  | consTail (v : Value)                 -- v :: [·]
+  | tupleCaseArg (f g : Expr)            -- case [·] of f g
+  | refArg                               -- ref [·]
+  | derefArg                             -- ![·]
+  | assignLoc (e : Expr)                 -- [·] := e
+  | assignVal (v : Value)                -- v := [·]
 
-def HeadCtx.plug : HeadCtx → Expr → Expr
-  | .hole, e => e
-  | .appLeft c a, e => .app (c.plug e) a
-  | .appRight v c, e => .app (.val v) (c.plug e)
-  | .fixBody c, e => .fix (c.plug e)
-  | .indexLeft c i, e => .index (c.plug e) i
-  | .indexRight v c, e => .index (.val v) (c.plug e)
-  | .intOpLeft op c e₂, e => .intOp op (c.plug e) e₂
-  | .intOpRight op v c, e => .intOp op (.val v) (c.plug e)
-  | .choiceLeft c b, e => .choice (c.plug e) b
-  | .splitBody c f g, e => .split (c.plug e) f g
-  | .consLeft c t, e => .cons (c.plug e) t
-  | .consRight v c, e => .cons (.val v) (c.plug e)
-  | .tupleCaseBody c f g, e => .tupleCase (c.plug e) f g
+def OrdinaryCtx.plug : OrdinaryCtx → Expr → Expr
+  | .appFun e, x => .app x e
+  | .appArg v, x => .app (.val v) x
+  | .fixArg, x => .fix x
+  | .intOpLeft op e, x => .intOp op x e
+  | .intOpRight op v, x => .intOp op (.val v) x
+  | .indexTuple e, x => .index x e
+  | .indexPos v, x => .index (.val v) x
+  | .consHead e, x => .cons x e
+  | .consTail v, x => .cons (.val v) x
+  | .tupleCaseArg f g, x => .tupleCase x f g
+  | .refArg, x => .ref x
+  | .derefArg, x => .deref x
+  | .assignLoc e, x => .assign x e
+  | .assignVal v, x => .assign (.val v) x
 
-inductive ValueCtx where
-  | hole
-  | choiceRight : Value → ValueCtx → ValueCtx
+inductive EvalCtx where
+  | hole                                                     -- [·]
+  | ordinary (O : OrdinaryCtx) (E : EvalCtx)                 -- O[E]
+  | choiceSaved (σ₀ : List Value) (E : EvalCtx) (e : Expr)   -- E |⟨σ₀⟩ e
+  | splitSaved (σ₀ : List Value) (E : EvalCtx) (f g : Expr)  -- split⟨σ₀⟩ E f g
 
-def ValueCtx.plug : ValueCtx → Expr → Expr
-  | .hole, e => e
-  | .choiceRight v c, e => .choice (.val v) (c.plug e)
+def EvalCtx.plug : EvalCtx → Expr → Expr
+  | .hole, x => x
+  | .ordinary O E, x => O.plug (E.plug x)
+  | .choiceSaved σ₀ E e, x => .choiceSaved σ₀ (E.plug x) e
+  | .splitSaved σ₀ E f g, x => .splitSaved σ₀ (E.plug x) f g
 
 end Lot

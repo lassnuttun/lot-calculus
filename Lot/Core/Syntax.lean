@@ -37,7 +37,8 @@ mutual
     | ref : Expr → Expr
     | deref : Expr → Expr
     | assign : Expr → Expr → Expr
-    | save : List Value → Expr → Expr
+    | choiceSaved : List Value → Expr → Expr → Expr
+    | splitSaved : List Value → Expr → Expr → Expr → Expr
 end
 
 abbrev Expr.unit : Expr := .val .unit

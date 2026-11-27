@@ -17,7 +17,11 @@ mutual
     | .split a b c | .tupleCase a b c =>
         a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
     | .fail => True
-    | .save σ₀ e => Value.IsWellScopedList 0 σ₀ ∧ e.IsWellScoped depth
+    | .choiceSaved σ₀ a b =>
+        Value.IsWellScopedList 0 σ₀ ∧ a.IsWellScoped depth ∧ b.IsWellScoped depth
+    | .splitSaved σ₀ a b c =>
+        Value.IsWellScopedList 0 σ₀ ∧
+          a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
 
   def Value.IsWellScoped (depth : Nat) : Value → Prop
     | .unit | .int _ | .loc _ => True
@@ -57,7 +61,9 @@ mutual
     | .ref e₁ => .ref (e₁.shift i c)
     | .deref e₁ => .deref (e₁.shift i c)
     | .assign e₁ e₂ => .assign (e₁.shift i c) (e₂.shift i c)
-    | .save σ₀ e₁ => .save σ₀ (e₁.shift i c)
+    | .choiceSaved σ₀ e₁ e₂ => .choiceSaved σ₀ (e₁.shift i c) (e₂.shift i c)
+    | .splitSaved σ₀ e₁ e₂ e₃ =>
+        .splitSaved σ₀ (e₁.shift i c) (e₂.shift i c) (e₃.shift i c)
 
   def Value.shift (v : Value) (i : Int) (c : Nat) : Value :=
     match v with
@@ -92,7 +98,9 @@ mutual
     | .ref e₁ => .ref (e₁.subst m s)
     | .deref e₁ => .deref (e₁.subst m s)
     | .assign e₁ e₂ => .assign (e₁.subst m s) (e₂.subst m s)
-    | .save σ₀ e₁ => .save σ₀ (e₁.subst m s)
+    | .choiceSaved σ₀ e₁ e₂ => .choiceSaved σ₀ (e₁.subst m s) (e₂.subst m s)
+    | .splitSaved σ₀ e₁ e₂ e₃ =>
+        .splitSaved σ₀ (e₁.subst m s) (e₂.subst m s) (e₃.subst m s)
 
   def Value.subst (v : Value) (m : Nat) (s : Expr) : Value :=
     match v with
