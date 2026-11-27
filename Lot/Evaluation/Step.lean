@@ -6,114 +6,112 @@ public import Lot.Core.Reduction
 
 namespace Lot
 
-def Expr.localStep : Expr → Option Expr
-  | .choice .fail b => some b
-  | .choice (.choice (.val v) a) b => some (.choice (.val v) (.choice a b))
-  | .app .fail _ => some .fail
-  | .app (.choice (.val v) f) a => some (.choice (.app (.val v) a) (.app f a))
-  | .app (.val _) .fail => some .fail
-  | .app (.val v) (.choice (.val w) a) =>
-      some (.choice (.app (.val v) (.val w)) (.app (.val v) a))
-  | .app (.val (.lam body)) (.val w) => some (body.betaReduce (.val w))
-  | .fix .fail => some .fail
-  | .fix (.choice (.val v) t) => some (.choice (.fix (.val v)) (.fix t))
-  | .fix (.val (.lam body)) => some (body.betaReduce (.fix (.lam body)))
-  | .intOp _ .fail _ => some .fail
-  | .intOp op (.choice (.val v) t) e => some (.choice (.intOp op (.val v) e) (.intOp op t e))
-  | .intOp _ (.val _) .fail => some .fail
-  | .intOp op (.val v) (.choice (.val w) t) =>
-      some (.choice (.intOp op (.val v) (.val w)) (.intOp op (.val v) t))
-  | .intOp op (.val (.int a)) (.val (.int b)) => some (op.eval a b)
-  | .index .fail _ => some .fail
-  | .index (.choice (.val v) t) i => some (.choice (.index (.val v) i) (.index t i))
-  | .index (.val _) .fail => some .fail
-  | .index (.val v) (.choice (.val w) t) =>
-      some (.choice (.index (.val v) (.val w)) (.index (.val v) t))
-  | .index (.val (.tuple _)) (.val (.int (.negSucc _))) => some .fail
-  | .index (.val (.tuple .nil)) (.val (.int (.ofNat _))) => some .fail
-  | .index (.val (.tuple (.cons v _))) (.val (.int (.ofNat 0))) => some (.val v)
-  | .index (.val (.tuple (.cons _ t))) (.val (.int (.ofNat (n + 1)))) =>
-      some (.index (.tuple t) (.int (Int.ofNat n)))
-  | .split .fail f _ => some f.force
-  | .split (.val v) _ g => some (.app (.app g (.val v)) Expr.fail.delay)
-  | .split (.choice (.val v) e) _ g => some (.app (.app g (.val v)) e.delay)
-  | .cons .fail _ => some .fail
-  | .cons (.choice (.val v) hs) t => some (.choice (.cons (.val v) t) (.cons hs t))
-  | .cons (.val _) .fail => some .fail
-  | .cons (.val v) (.choice (.val w) ts) =>
-      some (.choice (.cons (.val v) (.val w)) (.cons (.val v) ts))
-  | .cons (.val v) (.val (.tuple t)) => some (.tuple (.cons v t))
-  | .tupleCase .fail _ _ => some .fail
-  | .tupleCase (.choice (.val v) t) f g =>
-      some (.choice (.tupleCase (.val v) f g) (.tupleCase t f g))
-  | .tupleCase (.val (.tuple .nil)) f _ => some f.force
-  | .tupleCase (.val (.tuple (.cons v t))) _ g => some (.app (.app g (.val v)) (.tuple t))
-  | _ => none
+def OrdinaryCtx.stepAt (O : OrdinaryCtx) (a : Expr) (r : Option Config) (σ : Store) :
+    Option Config :=
+  match a with
+  | .fail => some (.fail, σ)                                                  -- ordinaryFail
+  | .choice (.val v) e => some (.choice (O.plug (.val v)) (O.plug e), σ)      -- ordinaryChoice
+  | _ => r.map fun (a', σ') => (O.plug a', σ')                                -- context
 
-def Expr.headStep (e : Expr) : Option Expr :=
-  match e with
-  | .app f a =>
-      match f.headStep with
-      | some f' => some (.app f' a)
-      | none => match f with
-        | .val v =>
-          match a.headStep with
-          | some a' => some (.app (.val v) a')
-          | none => e.localStep
-        | _ => e.localStep
-  | .fix a =>
-      match a.headStep with
-      | some a' => some (.fix a')
-      | none => e.localStep
-  | .index t i =>
-      match t.headStep with
-      | some t' => some (.index t' i)
-      | none => match t with
-        | .val v =>
-          match i.headStep with
-          | some i' => some (.index (.val v) i')
-          | none => e.localStep
-        | _ => e.localStep
-  | .intOp op a b =>
-      match a.headStep with
-      | some a' => some (.intOp op a' b)
-      | none => match a with
-        | .val v =>
-          match b.headStep with
-          | some b' => some (.intOp op (.val v) b')
-          | none => e.localStep
-        | _ => e.localStep
-  | .cons h t =>
-      match h.headStep with
-      | some h' => some (.cons h' t)
-      | none => match h with
-        | .val v =>
-          match t.headStep with
-          | some t' => some (.cons (.val v) t')
-          | none => e.localStep
-        | _ => e.localStep
-  | .choice a b =>
-      match a.headStep with
-      | some a' => some (.choice a' b)
-      | none => e.localStep
-  | .split a f g =>
-      match a.headStep with
-      | some a' => some (.split a' f g)
-      | none => e.localStep
-  | .tupleCase a f g =>
-      match a.headStep with
-      | some a' => some (.tupleCase a' f g)
-      | none => e.localStep
-  | _ => none
-
-def Expr.step (e : Expr) : Option Expr :=
-  match e.headStep with
-  | some e' => some e'
-  | none => match e with
-    | .choice (.val v) t =>
-        match t with
-        | .fail => some (.val v)
-        | _ => t.step.map (.choice (.val v))
-    | _ => none
+def Expr.step : Expr → Store → Option Config
+  | .app f a, σ =>
+      match f with
+      | .val v =>
+        match a with
+        | .val w =>
+          match v with
+          | .lam body => some (body.betaReduce (.val w), σ)                   -- beta
+          | _ => none
+        | _ => (OrdinaryCtx.appArg v).stepAt a (a.step σ) σ
+      | _ => (OrdinaryCtx.appFun a).stepAt f (f.step σ) σ
+  | .fix a, σ =>
+      match a with
+      | .val (.lam body) => some (body.betaReduce (.fix (.lam body)), σ)      -- fixUnfold
+      | .val _ => none
+      | _ => OrdinaryCtx.fixArg.stepAt a (a.step σ) σ
+  | .intOp op a b, σ =>
+      match a with
+      | .val v =>
+        match b with
+        | .val w =>
+          match v, w with
+          | .int n₁, .int n₂ => some (op.eval n₁ n₂, σ)                       -- intOpEval
+          | _, _ => none
+        | _ => (OrdinaryCtx.intOpRight op v).stepAt b (b.step σ) σ
+      | _ => (OrdinaryCtx.intOpLeft op b).stepAt a (a.step σ) σ
+  | .index a i, σ =>
+      match a with
+      | .val v =>
+        match i with
+        | .val w =>
+          match v, w with
+          | .tuple _, .int (.negSucc _) => some (.fail, σ)                    -- indexNegative
+          | .tuple .nil, .int (.ofNat _) => some (.fail, σ)                   -- indexEmpty
+          | .tuple (.cons v _), .int (.ofNat 0) => some (.val v, σ)           -- indexZero
+          | .tuple (.cons _ t), .int (.ofNat (n + 1)) =>                      -- indexSucc
+              some (.index (.tuple t) (.int (Int.ofNat n)), σ)
+          | _, _ => none
+        | _ => (OrdinaryCtx.indexPos v).stepAt i (i.step σ) σ
+      | _ => (OrdinaryCtx.indexTuple i).stepAt a (a.step σ) σ
+  | .cons a b, σ =>
+      match a with
+      | .val v =>
+        match b with
+        | .val (.tuple t) => some (.tuple (.cons v t), σ)                     -- consTuple
+        | .val _ => none
+        | _ => (OrdinaryCtx.consTail v).stepAt b (b.step σ) σ
+      | _ => (OrdinaryCtx.consHead b).stepAt a (a.step σ) σ
+  | .tupleCase a f g, σ =>
+      match a with
+      | .val (.tuple .nil) => some (f.force, σ)                               -- tupleCaseEmpty
+      | .val (.tuple (.cons v t)) =>                                          -- tupleCaseCons
+          some (.app (.app g (.val v)) (.tuple t), σ)
+      | .val _ => none
+      | _ => (OrdinaryCtx.tupleCaseArg f g).stepAt a (a.step σ) σ
+  | .ref a, σ =>
+      match a with
+      | .val v => some (.loc σ.length, σ ++ [v])                              -- alloc
+      | _ => OrdinaryCtx.refArg.stepAt a (a.step σ) σ
+  | .deref a, σ =>
+      match a with
+      | .val (.loc ℓ) => σ[ℓ]?.map fun v => (.val v, σ)                       -- deref
+      | .val _ => none
+      | _ => OrdinaryCtx.derefArg.stepAt a (a.step σ) σ
+  | .assign a b, σ =>
+      match a with
+      | .val v =>
+        match b with
+        | .val w =>
+          match v with
+          | .loc ℓ => if ℓ < σ.length then some (.unit, σ.set ℓ w) else none  -- assign
+          | _ => none
+        | _ => (OrdinaryCtx.assignVal v).stepAt b (b.step σ) σ
+      | _ => (OrdinaryCtx.assignLoc b).stepAt a (a.step σ) σ
+  | .choice a b, σ =>
+      match a with
+      | .fail => some (b, σ)                                                  -- choiceFail
+      | .choice (.val v) a' => some (.choice (.val v) (.choice a' b), σ)      -- choiceExpose
+      | _ => (a.step σ).map fun (a', σ') => (.choiceSaved σ a' b, σ')         -- enterChoice
+  | .split a f g, σ =>
+      match a with
+      | .fail => some (f.force, σ)                                            -- splitFail
+      | .val v => some (.app (.app g (.val v)) Expr.fail.delay, σ)            -- splitValue
+      | .choice (.val v) e => some (.app (.app g (.val v)) e.delay, σ)        -- splitChoice
+      | _ => (a.step σ).map fun (a', σ') => (.splitSaved σ a' f g, σ')        -- enterSplit
+  | .choiceSaved σ₀ a b, σ =>
+      match a with
+      | .val v => some (.choice (.val v) b, σ)                                -- choiceCommitValue
+      | .choice (.val v) e => some (.choice (.choice (.val v) e) b, σ)        -- choiceCommitChoice
+      | .fail => some (.choice .fail b, σ₀)                                   -- choiceRollback
+      | _ => (a.step σ).map fun (a', σ') => (.choiceSaved σ₀ a' b, σ')        -- context
+  | .splitSaved σ₀ a f g, σ =>
+      match a with
+      | .val v => some (.split (.val v) f g, σ)                               -- splitCommitValue
+      | .choice (.val v) e => some (.split (.choice (.val v) e) f g, σ)       -- splitCommitChoice
+      | .fail => some (.split .fail f g, σ₀)                                  -- splitRollback
+      | _ => (a.step σ).map fun (a', σ') => (.splitSaved σ₀ a' f g, σ')       -- context
+  | .val _, _ => none
+  | .var _, _ => none
+  | .fail, _ => none
 
 end Lot
