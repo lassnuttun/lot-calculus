@@ -25,6 +25,24 @@ example : Evaluates
     shiftIndex]
   derive_result
 
+/-- Add the elements of a tuple.
+sum ≔ λxs. (fix (λgo. λi. if (x = xs[i]) then x + go (i + 1) else 0)) 0
+-/
+def sum : Expr :=
+  .lam (.app
+    (.fix (.lam (.lam (ifThenElse [.bind (.index (.var 2) (.var 0))]
+      (.intOp .add (.var 0) (.app (.var 2) (.intOp .add (.var 1) (.int 1))))
+      (.int 0)))))
+    (.int 0))
+
+-- sum [1, 2, 3] → 6
+-- The recursion ends when the index is out of range.
+example : Evaluates
+    (.app sum (.cons (.int 1) (.cons (.int 2) (.cons (.int 3) .nil))), [])
+    (.int 6, []) := by
+  dsimp [sum, ifThenElse, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  derive_result
+
 -- fix fail → fail
 -- Without a function there is no fixed point.
 example : Evaluates

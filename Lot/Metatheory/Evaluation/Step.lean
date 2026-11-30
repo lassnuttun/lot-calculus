@@ -127,15 +127,6 @@ theorem Expr.step_sound {e : Expr} {σ : Store} {c : Config} (h : e.step σ = so
       · cases h
       · exact (OrdinaryCtx.consTail _).stepAt_sound ihb h
     · exact (OrdinaryCtx.consHead b).stepAt_sound iha h
-  | tupleCase a f g iha =>
-    simp only [Expr.step] at h
-    split at h
-    · cases h
-      exact .tupleCaseEmpty _ _
-    · cases h
-      exact .tupleCaseCons _ _ _ _
-    · cases h
-    · exact (OrdinaryCtx.tupleCaseArg f g).stepAt_sound iha h
   | ref a iha =>
     simp only [Expr.step] at h
     split at h

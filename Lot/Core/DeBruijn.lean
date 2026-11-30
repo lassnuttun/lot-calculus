@@ -14,7 +14,7 @@ mutual
         a.IsWellScoped depth ∧ b.IsWellScoped depth
     | .fix a | .ref a | .deref a => a.IsWellScoped depth
     | .assign a b => a.IsWellScoped depth ∧ b.IsWellScoped depth
-    | .split a b c | .tupleCase a b c =>
+    | .split a b c =>
         a.IsWellScoped depth ∧ b.IsWellScoped depth ∧ c.IsWellScoped depth
     | .fail => True
     | .choiceSaved (σ₀ : Store) a b =>
@@ -56,8 +56,6 @@ mutual
     | .split e₁ e₂ e₃ =>
         .split (e₁.shift i c) (e₂.shift i c) (e₃.shift i c)
     | .cons e₁ e₂ => .cons (e₁.shift i c) (e₂.shift i c)
-    | .tupleCase e₁ e₂ e₃ =>
-        .tupleCase (e₁.shift i c) (e₂.shift i c) (e₃.shift i c)
     | .ref e₁ => .ref (e₁.shift i c)
     | .deref e₁ => .deref (e₁.shift i c)
     | .assign e₁ e₂ => .assign (e₁.shift i c) (e₂.shift i c)
@@ -93,8 +91,6 @@ mutual
     | .split e₁ e₂ e₃ =>
         .split (e₁.subst m s) (e₂.subst m s) (e₃.subst m s)
     | .cons e₁ e₂ => .cons (e₁.subst m s) (e₂.subst m s)
-    | .tupleCase e₁ e₂ e₃ =>
-        .tupleCase (e₁.subst m s) (e₂.subst m s) (e₃.subst m s)
     | .ref e₁ => .ref (e₁.subst m s)
     | .deref e₁ => .deref (e₁.subst m s)
     | .assign e₁ e₂ => .assign (e₁.subst m s) (e₂.subst m s)

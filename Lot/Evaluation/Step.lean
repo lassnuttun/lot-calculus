@@ -61,13 +61,6 @@ def Expr.step : Expr → Store → Option Config
         | .val _ => none
         | _ => (OrdinaryCtx.consTail v).stepAt b (b.step σ) σ
       | _ => (OrdinaryCtx.consHead b).stepAt a (a.step σ) σ
-  | .tupleCase a f g, σ =>
-      match a with
-      | .val (.tuple .nil) => some (f.force, σ)                               -- tupleCaseEmpty
-      | .val (.tuple (.cons v t)) =>                                          -- tupleCaseCons
-          some (.app (.app g (.val v)) (.tuple t), σ)
-      | .val _ => none
-      | _ => (OrdinaryCtx.tupleCaseArg f g).stepAt a (a.step σ) σ
   | .ref a, σ =>
       match a with
       | .val v => some (.loc σ.length, σ ++ [v])                              -- alloc

@@ -33,7 +33,6 @@ mutual
     | choice : Expr → Expr → Expr
     | split : Expr → Expr → Expr → Expr
     | cons : Expr → Expr → Expr
-    | tupleCase : Expr → Expr → Expr → Expr
     | ref : Expr → Expr
     | deref : Expr → Expr
     | assign : Expr → Expr → Expr

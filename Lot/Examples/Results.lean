@@ -200,26 +200,4 @@ example : Evaluates
   dsimp [all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
-/-- Return the first element of a nonempty tuple, or zero for an empty tuple.
-frontOrZero xs = match xs with [] → 0 | head :: tail → head
--/
-def frontOrZero : Expr :=
-  .lam (.tupleCase (.var 0) (.lam (.int 0)) (.lam (.lam (.var 1))))
-
--- all (frontOrZero ([] | [7, 8])) → [0, 7]
--- Each tuple selects its own handler.
-example : Evaluates
-    (all (.app frontOrZero (.choice .nil (.cons (.int 7) (.cons (.int 8) .nil)))), [])
-    (.tuple (.cons (.int 0) (.cons (.int 7) .nil)), []) := by
-  dsimp [frontOrZero, all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift,
-    shiftIndex]
-  derive_result
-
--- (match fail with [] → 0 | head :: tail → head) → fail
--- A failed scrutinee invokes neither handler, including the empty-tuple handler.
-example : Evaluates
-    (.tupleCase .fail (.lam (.int 0)) (.lam (.lam (.var 1))), [])
-    (.fail, []) := by
-  derive_result
-
 end Lot.Examples.Results

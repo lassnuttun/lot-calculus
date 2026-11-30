@@ -14,7 +14,7 @@ mutual
         a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
     | .fix a | .ref a | .deref a => a.IsWellScopedAvoiding depth hole
     | .assign a b => a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole
-    | .split a b c | .tupleCase a b c =>
+    | .split a b c =>
         a.IsWellScopedAvoiding depth hole ∧ b.IsWellScopedAvoiding depth hole ∧
           c.IsWellScopedAvoiding depth hole
     | .fail => True

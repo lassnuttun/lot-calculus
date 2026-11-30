@@ -67,13 +67,6 @@ inductive IsReduction : Config → Config → Prop where
   -- ⟨v :: ⟨t⟩, σ⟩ → ⟨⟨v :: t⟩, σ⟩
   | consTuple (v : Value) (t : Tuple) {σ : Store} :
       IsReduction (.cons (.val v) (.tuple t), σ) (.tuple (.cons v t), σ)
-  -- ⟨case ⟨[]⟩ of f g, σ⟩ → ⟨f (), σ⟩
-  | tupleCaseEmpty (f g : Expr) {σ : Store} :
-      IsReduction (.tupleCase .nil f g, σ) (f.force, σ)
-  -- ⟨case ⟨v :: t⟩ of f g, σ⟩ → ⟨g v ⟨t⟩, σ⟩
-  | tupleCaseCons (v : Value) (t : Tuple) (f g : Expr) {σ : Store} :
-      IsReduction (.tupleCase (.tuple (.cons v t)) f g, σ)
-        (.app (.app g (.val v)) (.tuple t), σ)
   -- ⟨split fail f g, σ⟩ → ⟨f (), σ⟩
   | splitFail (f g : Expr) {σ : Store} : IsReduction (.split .fail f g, σ) (f.force, σ)
   -- ⟨split v f g, σ⟩ → ⟨g v (λ_. fail), σ⟩

@@ -16,7 +16,6 @@ inductive OrdinaryCtx where
   | indexPos (v : Value)                 -- v[[·]]
   | consHead (e : Expr)                  -- [·] :: e
   | consTail (v : Value)                 -- v :: [·]
-  | tupleCaseArg (f g : Expr)            -- case [·] of f g
   | refArg                               -- ref [·]
   | derefArg                             -- ![·]
   | assignLoc (e : Expr)                 -- [·] := e
@@ -32,7 +31,6 @@ def OrdinaryCtx.plug : OrdinaryCtx → Expr → Expr
   | .indexPos v, x => .index (.val v) x
   | .consHead e, x => .cons x e
   | .consTail v, x => .cons (.val v) x
-  | .tupleCaseArg f g, x => .tupleCase x f g
   | .refArg, x => .ref x
   | .derefArg, x => .deref x
   | .assignLoc e, x => .assign x e
