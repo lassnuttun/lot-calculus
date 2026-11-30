@@ -1,3 +1,3 @@
 module
 
-public import Lot.Library.Control
+public import Lot.Library.Derived

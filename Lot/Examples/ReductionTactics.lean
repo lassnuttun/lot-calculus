@@ -9,13 +9,15 @@ macro_rules
 syntax "derive_result" : tactic
 macro_rules
   | `(tactic| derive_result) => `(tactic| (
-    refine And.intro ?_
-      (by first | exact Lot.IsResult.fail | exact Lot.IsResult.success (by repeat constructor))
+    refine And.intro ?_ (by constructor)
     solve |
       repeat
         first
         | exact Relation.ReflTransGen.refl
         | (refine Relation.ReflTransGen.head (by reduction_step) ?_
-           try dsimp [Lot.Expr.betaReduce, Lot.Expr.subst, Lot.Expr.shift, shiftIndex, IntOp.eval])))
+           try dsimp [Lot.Expr.betaReduce, Lot.Expr.delay, Lot.Expr.force,
+             Lot.Expr.subst, Lot.Value.subst, Lot.Tuple.subst,
+             Lot.Expr.shift, Lot.Value.shift, Lot.Tuple.shift, Lot.shiftIndex,
+             Lot.OrdinaryCtx.plug, Lot.IntOp.eval])))
 
 end Lot.Examples.ReductionTactics
