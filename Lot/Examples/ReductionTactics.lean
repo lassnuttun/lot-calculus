@@ -18,6 +18,6 @@ macro_rules
            try dsimp [Lot.Expr.betaReduce, Lot.Expr.delay, Lot.Expr.force,
              Lot.Expr.subst, Lot.Value.subst, Lot.Tuple.subst,
              Lot.Expr.shift, Lot.Value.shift, Lot.Tuple.shift, Lot.shiftIndex,
-             Lot.OrdinaryCtx.plug, Lot.IntOp.eval])))
+             Lot.Tuple.get, Lot.IntOp.eval])))
 
 end Lot.Examples.ReductionTactics

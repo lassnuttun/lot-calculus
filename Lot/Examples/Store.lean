@@ -41,6 +41,18 @@ example : Evaluates
   dsimp [forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
   derive_result
 
+-- let r = ref 0 in for (x = (r := 1; 1) | 2; x == 2) do !r → [0], with r = 0
+-- The write made while producing x = 1 is undone too when a later clause fails.
+example : Evaluates
+    (letIn (.ref (.int 0)) (
+      forLoop [
+          .bind (.choice (seq (.assign (.var 0) (.int 1)) (.int 1)) (.int 2)),
+          .expr (.intOp .eq (.var 0) (.int 2))]
+        (.deref (.var 1))), [])
+    (.tuple (.cons (.int 0) .nil), [.int 0]) := by
+  dsimp [forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
+  derive_result
+
 -- (ref 1; fail) | ref 2 → ℓ₀, with the store [2]
 -- The location allocated by the failed alternative is reclaimed and allocated again.
 example : Evaluates

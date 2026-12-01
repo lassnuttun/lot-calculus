@@ -6,46 +6,45 @@ public import Lot.Core.Forms
 
 namespace Lot
 
+/-!
+An ordinary operation uses exactly one value of each operand. It cannot use an operand that has no
+value (`fail`) or several (a choice); these are handled only by `split` and `|`.
+
+`O` is what waits for a value: the ordinary operations still to be done with it before it reaches
+the nearest `split` or `|`. In `split (((1 | 2) + 3) * 5) f g`, the `O` waiting for `1 | 2` is
+`([·] + 3) * 5`: add 3, multiply by 5, hand it to the `split`.
+-/
+
 inductive OrdinaryCtx where
-  | appFun (e : Expr)                    -- [·] e
-  | appArg (v : Value)                   -- v [·]
-  | fixArg                               -- fix [·]
-  | intOpLeft (op : IntOp) (e : Expr)    -- [·] ⊕ e
-  | intOpRight (op : IntOp) (v : Value)  -- v ⊕ [·]
-  | indexTuple (e : Expr)                -- [·][e]
-  | indexPos (v : Value)                 -- v[[·]]
-  | consHead (e : Expr)                  -- [·] :: e
-  | consTail (v : Value)                 -- v :: [·]
-  | refArg                               -- ref [·]
-  | derefArg                             -- ![·]
-  | assignLoc (e : Expr)                 -- [·] := e
-  | assignVal (v : Value)                -- v := [·]
+  | hole                                                   -- [·]
+  | appFun (O : OrdinaryCtx) (e : Expr)                    -- O e
+  | appArg (v : Value) (O : OrdinaryCtx)                   -- v O
+  | fixArg (O : OrdinaryCtx)                               -- fix O
+  | intOpLeft (op : IntOp) (O : OrdinaryCtx) (e : Expr)    -- O ⊕ e
+  | intOpRight (op : IntOp) (v : Value) (O : OrdinaryCtx)  -- v ⊕ O
+  | indexTuple (O : OrdinaryCtx) (e : Expr)                -- O[e]
+  | indexPos (v : Value) (O : OrdinaryCtx)                 -- v[O]
+  | consHead (O : OrdinaryCtx) (e : Expr)                  -- O :: e
+  | consTail (v : Value) (O : OrdinaryCtx)                 -- v :: O
+  | refArg (O : OrdinaryCtx)                               -- ref O
+  | derefArg (O : OrdinaryCtx)                             -- !O
+  | assignLoc (O : OrdinaryCtx) (e : Expr)                 -- O := e
+  | assignVal (v : Value) (O : OrdinaryCtx)                -- v := O
 
 def OrdinaryCtx.plug : OrdinaryCtx → Expr → Expr
-  | .appFun e, x => .app x e
-  | .appArg v, x => .app (.val v) x
-  | .fixArg, x => .fix x
-  | .intOpLeft op e, x => .intOp op x e
-  | .intOpRight op v, x => .intOp op (.val v) x
-  | .indexTuple e, x => .index x e
-  | .indexPos v, x => .index (.val v) x
-  | .consHead e, x => .cons x e
-  | .consTail v, x => .cons (.val v) x
-  | .refArg, x => .ref x
-  | .derefArg, x => .deref x
-  | .assignLoc e, x => .assign x e
-  | .assignVal v, x => .assign (.val v) x
-
-inductive EvalCtx where
-  | hole                                                -- [·]
-  | ordinary (O : OrdinaryCtx) (E : EvalCtx)            -- O[E]
-  | choiceSaved (σ₀ : Store) (E : EvalCtx) (e : Expr)   -- E |⟨σ₀⟩ e
-  | splitSaved (σ₀ : Store) (E : EvalCtx) (f g : Expr)  -- split⟨σ₀⟩ E f g
-
-def EvalCtx.plug : EvalCtx → Expr → Expr
   | .hole, x => x
-  | .ordinary O E, x => O.plug (E.plug x)
-  | .choiceSaved σ₀ E e, x => .choiceSaved σ₀ (E.plug x) e
-  | .splitSaved σ₀ E f g, x => .splitSaved σ₀ (E.plug x) f g
+  | .appFun O e, x => .app (O.plug x) e
+  | .appArg v O, x => .app (.val v) (O.plug x)
+  | .fixArg O, x => .fix (O.plug x)
+  | .intOpLeft op O e, x => .intOp op (O.plug x) e
+  | .intOpRight op v O, x => .intOp op (.val v) (O.plug x)
+  | .indexTuple O e, x => .index (O.plug x) e
+  | .indexPos v O, x => .index (.val v) (O.plug x)
+  | .consHead O e, x => .cons (O.plug x) e
+  | .consTail v O, x => .cons (.val v) (O.plug x)
+  | .refArg O, x => .ref (O.plug x)
+  | .derefArg O, x => .deref (O.plug x)
+  | .assignLoc O e, x => .assign (O.plug x) e
+  | .assignVal v O, x => .assign (.val v) (O.plug x)
 
 end Lot
