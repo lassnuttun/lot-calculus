@@ -29,5 +29,7 @@ The proofs are checked if both builds succeed. The code contains no `sorry`.
 | `Lot/Metatheory/Determinism.lean` | Determinism |
 | `Lot/Metatheory/ScopePreservation.lean` | Preservation of closedness |
 | `Lot/Metatheory/NormalForms.lean` | Uniqueness of normal forms |
-| `Lot/Metatheory/TypeSoundness.lean` | Statements of preservation, progress and type soundness (not yet proved) |
+| `Lot/Metatheory/Progress.lean` | Progress of the type system |
+| `Lot/Metatheory/Preservation.lean` | Preservation of the type system (stated, not yet proved) |
+| `Lot/Metatheory/TypeSoundness.lean` | Soundness of the type system (stated, not yet proved) |
 | `Lot/Examples/` | Example programs, each checked to reduce to its stated result |
