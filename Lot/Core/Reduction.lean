@@ -83,30 +83,48 @@ mutual
 
     -- ## `split`: the first operand takes a step
     -- The first step records the store.
-    --        ⟨e, σ⟩ → ⟨e', σ'⟩
-    -- ─────────────────────────────────────────
-    -- ⟨split e f g, σ⟩ →ₗ ⟨split⟨σ⟩ e' f g, σ'⟩
+    --            ⟨e, σ⟩ → ⟨e', σ'⟩
+    -- ────────────────────────────────────────
+    -- ⟨split e f g, σ⟩ →ₗ ⟨split_σ e' f g, σ'⟩
     | enterSplit (f g : Expr) {e e' : Expr} {σ σ' : Store} :
         IsReduction (e, σ) (e', σ') →
           IsLocalReduction (.split e f g, σ) (.splitSaved σ e' f g, σ')
-    --               ⟨e, σ⟩ → ⟨e', σ'⟩
-    -- ──────────────────────────────────────────────
-    -- ⟨split⟨σ₀⟩ e f g, σ⟩ →ₗ ⟨split⟨σ₀⟩ e' f g, σ'⟩
+    --              ⟨e, σ⟩ → ⟨e', σ'⟩
+    -- ────────────────────────────────────────────
+    -- ⟨split_σ₀ e f g, σ⟩ →ₗ ⟨split_σ₀ e' f g, σ'⟩
     | insideSplit (σ₀ : Store) (f g : Expr) {e e' : Expr} {σ σ' : Store} :
         IsReduction (e, σ) (e', σ') →
           IsLocalReduction (.splitSaved σ₀ e f g, σ) (.splitSaved σ₀ e' f g, σ')
 
     -- ## `split`: the first operand has ended (commit or rollback)
-    -- ⟨split⟨σ₀⟩ v f g, σ⟩ →ₗ ⟨split v f g, σ⟩
+    -- ⟨split_σ₀ v f g, σ⟩ →ₗ ⟨split v f g, σ⟩
     | splitCommitValue (σ₀ : Store) (v : Value) (f g : Expr) {σ : Store} :
         IsLocalReduction (.splitSaved σ₀ (.val v) f g, σ) (.split (.val v) f g, σ)
-    -- ⟨split⟨σ₀⟩ (v | e) f g, σ⟩ →ₗ ⟨split (v | e) f g, σ⟩
+    -- ⟨split_σ₀ (v | e) f g, σ⟩ →ₗ ⟨split (v | e) f g, σ⟩
     | splitCommitChoice (σ₀ : Store) (v : Value) (e f g : Expr) {σ : Store} :
         IsLocalReduction (.splitSaved σ₀ (.choice (.val v) e) f g, σ)
           (.split (.choice (.val v) e) f g, σ)
-    -- ⟨split⟨σ₀⟩ fail f g, σ⟩ →ₗ ⟨split fail f g, σ₀⟩
+    -- ⟨split_σ₀ fail f g, σ⟩ →ₗ ⟨split fail f g, σ₀⟩
     | splitRollback (σ₀ : Store) (f g : Expr) {σ : Store} :
         IsLocalReduction (.splitSaved σ₀ .fail f g, σ) (.split .fail f g, σ₀)
+
+    -- ## `|` after it is entered
+    --         ⟨e₁, σ⟩ → ⟨e₁', σ'⟩
+    -- ────────────────────────────────────
+    -- ⟨e₁ |_σ₀ e₂, σ⟩ →ₗ ⟨e₁' |_σ₀ e₂, σ'⟩
+    | insideChoice (σ₀ : Store) (e₂ : Expr) {e₁ e₁' : Expr} {σ σ' : Store} :
+        IsReduction (e₁, σ) (e₁', σ') →
+          IsLocalReduction (.choiceSaved σ₀ e₁ e₂, σ) (.choiceSaved σ₀ e₁' e₂, σ')
+    -- ⟨v |_σ₀ e₂, σ⟩ →ₗ ⟨v | e₂, σ⟩
+    | choiceCommitValue (σ₀ : Store) (v : Value) (e₂ : Expr) {σ : Store} :
+        IsLocalReduction (.choiceSaved σ₀ (.val v) e₂, σ) (.choice (.val v) e₂, σ)
+    -- ⟨(v | e₁) |_σ₀ e₂, σ⟩ →ₗ ⟨(v | e₁) | e₂, σ⟩
+    | choiceCommitChoice (σ₀ : Store) (v : Value) (e₁ e₂ : Expr) {σ : Store} :
+        IsLocalReduction (.choiceSaved σ₀ (.choice (.val v) e₁) e₂, σ)
+          (.choice (.choice (.val v) e₁) e₂, σ)
+    -- ⟨fail |_σ₀ e₂, σ⟩ →ₗ ⟨fail | e₂, σ₀⟩
+    | choiceRollback (σ₀ : Store) (e₂ : Expr) {σ : Store} :
+        IsLocalReduction (.choiceSaved σ₀ .fail e₂, σ) (.choice .fail e₂, σ₀)
 
   /-- `O` takes a step together with what it waits for. -/
   inductive IsReduction : Config → Config → Prop where
@@ -117,7 +135,7 @@ mutual
     | ordinary (O : OrdinaryCtx) {e e' : Expr} {σ σ' : Store} :
         IsLocalReduction (e, σ) (e', σ') → IsReduction (O.plug e, σ) (O.plug e', σ')
 
-    -- ## `O` waits for `fail` or for a choice
+    -- ## `O` waits for `fail` or for a choice that has not been entered
     -- ⟨O[fail], σ⟩ → ⟨fail, σ⟩   (O ≠ [·])
     | ordinaryFail (O : OrdinaryCtx) (hO : O ≠ .hole) {σ : Store} :
         IsReduction (O.plug .fail, σ) (.fail, σ)
@@ -125,39 +143,19 @@ mutual
     | ordinaryChoice (O : OrdinaryCtx) (hO : O ≠ .hole) (e₁ e₂ : Expr) {σ : Store} :
         IsReduction (O.plug (.choice e₁ e₂), σ) (.choice (O.plug e₁) (O.plug e₂), σ)
 
-    -- ## `|` in `O = [·]`: the left operand is final
-    -- ⟨fail | e, σ⟩ → ⟨e, σ⟩
-    | choiceFail (e : Expr) {σ : Store} : IsReduction (.choice .fail e, σ) (e, σ)
-    -- ⟨(v | a) | b, σ⟩ → ⟨v | (a | b), σ⟩
-    | choiceExpose (v : Value) (a b : Expr) {σ : Store} :
-        IsReduction (.choice (.choice (.val v) a) b, σ) (.choice (.val v) (.choice a b), σ)
-
-    -- ## `|` in `O = [·]`: the left operand takes a step
-    -- The first step records the store.
-    --      ⟨e, σ⟩ → ⟨e', σ'⟩
-    -- ────────────────────────────
-    -- ⟨e | b, σ⟩ → ⟨e' |⟨σ⟩ b, σ'⟩
-    | enterChoice (b : Expr) {e e' : Expr} {σ σ' : Store} :
-        IsReduction (e, σ) (e', σ') →
-          IsReduction (.choice e b, σ) (.choiceSaved σ e' b, σ')
-    --         ⟨e, σ⟩ → ⟨e', σ'⟩
-    -- ─────────────────────────────────
-    -- ⟨e |⟨σ₀⟩ b, σ⟩ → ⟨e' |⟨σ₀⟩ b, σ'⟩
-    | insideChoice (σ₀ : Store) (b : Expr) {e e' : Expr} {σ σ' : Store} :
-        IsReduction (e, σ) (e', σ') →
-          IsReduction (.choiceSaved σ₀ e b, σ) (.choiceSaved σ₀ e' b, σ')
-
-    -- ## `|` in `O = [·]`: the left operand has ended (commit or rollback)
-    -- ⟨v |⟨σ₀⟩ b, σ⟩ → ⟨v | b, σ⟩
-    | choiceCommitValue (σ₀ : Store) (v : Value) (b : Expr) {σ : Store} :
-        IsReduction (.choiceSaved σ₀ (.val v) b, σ) (.choice (.val v) b, σ)
-    -- ⟨(v | e) |⟨σ₀⟩ b, σ⟩ → ⟨(v | e) | b, σ⟩
-    | choiceCommitChoice (σ₀ : Store) (v : Value) (e b : Expr) {σ : Store} :
-        IsReduction (.choiceSaved σ₀ (.choice (.val v) e) b, σ)
-          (.choice (.choice (.val v) e) b, σ)
-    -- ⟨fail |⟨σ₀⟩ b, σ⟩ → ⟨fail | b, σ₀⟩
-    | choiceRollback (σ₀ : Store) (b : Expr) {σ : Store} :
-        IsReduction (.choiceSaved σ₀ .fail b, σ) (.choice .fail b, σ₀)
+    -- ## `|` before it is entered (only at `O = [·]`)
+    -- ⟨fail | e₂, σ⟩ → ⟨e₂, σ⟩
+    | choiceFail (e₂ : Expr) {σ : Store} : IsReduction (.choice .fail e₂, σ) (e₂, σ)
+    -- ⟨(v | e₁) | e₂, σ⟩ → ⟨v | (e₁ | e₂), σ⟩
+    | choiceExpose (v : Value) (e₁ e₂ : Expr) {σ : Store} :
+        IsReduction (.choice (.choice (.val v) e₁) e₂, σ) (.choice (.val v) (.choice e₁ e₂), σ)
+    -- The first step of the left operand records the store.
+    --       ⟨e₁, σ⟩ → ⟨e₁', σ'⟩
+    -- ───────────────────────────────
+    -- ⟨e₁ | e₂, σ⟩ → ⟨e₁' |_σ e₂, σ'⟩
+    | enterChoice (e₂ : Expr) {e₁ e₁' : Expr} {σ σ' : Store} :
+        IsReduction (e₁, σ) (e₁', σ') →
+          IsReduction (.choice e₁ e₂, σ) (.choiceSaved σ e₁' e₂, σ')
 end
 
 abbrev IsMultiReduction := Relation.ReflTransGen IsReduction

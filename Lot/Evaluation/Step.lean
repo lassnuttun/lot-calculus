@@ -18,7 +18,6 @@ def Outcome.wait (o : Expr → Expr) (a : Expr) (r : Outcome) : Outcome :=
   match a with
   | .fail => .fail
   | .choice e₁ e₂ => .choice (o e₁) (o e₂)
-  | .choiceSaved _ _ _ => .stuck
   | _ =>
     match r with
     | .stuck => .stuck

@@ -87,6 +87,12 @@ mutual
     | .splitCommitValue _ _ _ _, hc => ⟨hc.1.2, hc.2⟩
     | .splitCommitChoice _ _ _ _ _, hc => ⟨hc.1.2, hc.2⟩
     | .splitRollback _ _ _, hc => ⟨hc.1.2, hc.1.1⟩
+    | .insideChoice _ _ h, hc =>
+        have hc' := h.preservesClosed ⟨hc.1.2.1, hc.2⟩
+        ⟨⟨hc.1.1, hc'.1, hc.1.2.2⟩, hc'.2⟩
+    | .choiceCommitValue _ _ _, hc => ⟨hc.1.2, hc.2⟩
+    | .choiceCommitChoice _ _ _ _, hc => ⟨hc.1.2, hc.2⟩
+    | .choiceRollback _ _, hc => ⟨hc.1.2, hc.1.1⟩
 
   theorem IsReduction.preservesClosed {c c' : Config} :
       IsReduction c c' → c.IsClosed → c'.IsClosed
@@ -102,12 +108,6 @@ mutual
     | .enterChoice _ h, hc =>
         have hc' := h.preservesClosed ⟨hc.1.1, hc.2⟩
         ⟨⟨hc.2, hc'.1, hc.1.2⟩, hc'.2⟩
-    | .insideChoice _ _ h, hc =>
-        have hc' := h.preservesClosed ⟨hc.1.2.1, hc.2⟩
-        ⟨⟨hc.1.1, hc'.1, hc.1.2.2⟩, hc'.2⟩
-    | .choiceCommitValue _ _ _, hc => ⟨hc.1.2, hc.2⟩
-    | .choiceCommitChoice _ _ _ _, hc => ⟨hc.1.2, hc.2⟩
-    | .choiceRollback _ _, hc => ⟨hc.1.2, hc.1.1⟩
 end
 
 theorem IsMultiReduction.preservesClosed {c c' : Config}

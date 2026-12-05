@@ -8,7 +8,7 @@ public import Lot.Metatheory.Induction
 namespace Lot
 
 def Expr.IsChoice : Expr → Prop
-  | .choice _ _ | .choiceSaved _ _ _ => True
+  | .choice _ _ => True
   | _ => False
 
 /-! ## Final forms do not step -/
@@ -39,7 +39,6 @@ theorem Outcome.wait_eq {o : Expr → Expr} {a : Expr} {r : Outcome} (hc : ¬ a.
   unfold Outcome.wait
   split
   · exact (hf rfl).elim
-  · exact (hc trivial).elim
   · exact (hc trivial).elim
   · rfl
 
@@ -134,6 +133,17 @@ mutual
         · simp at ih
         · simp at ih
         · exact Outcome.operand_eq ih
+    | .choiceCommitValue _ _ _ => rfl
+    | .choiceCommitChoice _ _ _ _ => rfl
+    | .choiceRollback _ _ => rfl
+    | .insideChoice σ₀ b h => by
+        have ih := h.step_eq_some
+        simp only [Expr.outcome]
+        split
+        · simp at ih
+        · simp at ih
+        · simp at ih
+        · exact Outcome.operand_eq ih
 
   theorem IsReduction.step_eq_some {c c' : Config} :
       IsReduction c c' → c.1.step c.2 = some c'
@@ -144,22 +154,10 @@ mutual
         simp only [Expr.step, OrdinaryCtx.outcome_choice hO, Outcome.toConfig]
     | .choiceFail _ => rfl
     | .choiceExpose _ _ _ => rfl
-    | .choiceCommitValue _ _ _ => rfl
-    | .choiceCommitChoice _ _ _ _ => rfl
-    | .choiceRollback _ _ => rfl
     | .enterChoice b h => by
         have ih := h.step_eq_some
         simp only [Expr.step, Expr.outcome]
         split
-        · simp at ih
-        · simp at ih
-        · rw [Outcome.operand_eq ih]
-          rfl
-    | .insideChoice σ₀ b h => by
-        have ih := h.step_eq_some
-        simp only [Expr.step, Expr.outcome]
-        split
-        · simp at ih
         · simp at ih
         · simp at ih
         · rw [Outcome.operand_eq ih]
@@ -206,8 +204,7 @@ theorem Outcome.IsSound.wait {o : Expr → Expr} {a : Expr} {σ : Store} {r : Ou
   split
   · exact ⟨k .hole, hne _, (hk .hole .fail).symm⟩
   · exact ⟨k .hole, _, _, hne _, (hk .hole _).symm, (hk .hole _).symm, (hk .hole _).symm⟩
-  · trivial
-  next hf hc hs =>
+  next hf hc =>
     cases r with
     | stuck => trivial
     | fail =>
@@ -221,7 +218,6 @@ theorem Outcome.IsSound.wait {o : Expr → Expr} {a : Expr} {σ : Store} {r : Ou
       have ha : ¬ a.IsChoice := by
         cases a with
         | choice x y => exact (hc x y rfl).elim
-        | choiceSaved σ₀ x y => exact (hs σ₀ x y rfl).elim
         | _ => exact id
       obtain ⟨O, x, x', rfl, rfl, hl⟩ := h.2 ha
       have he : IsReduction ((k O).plug x, σ) ((k O).plug x', σ') := .ordinary (k O) hl
@@ -326,10 +322,10 @@ theorem Expr.outcome_sound (e : Expr) (σ : Store) : (e.outcome σ).IsSound e σ
   | choiceSaved σ₀ a b iha =>
     simp only [Expr.outcome]
     split
-    · exact ⟨.choiceCommitValue _ _ _, fun hc => (hc trivial).elim⟩
-    · exact ⟨.choiceCommitChoice _ _ _ _, fun hc => (hc trivial).elim⟩
-    · exact ⟨.choiceRollback _ _, fun hc => (hc trivial).elim⟩
-    · exact .operand fun hr => ⟨.insideChoice σ₀ b (iha.reduction hr), fun hc => (hc trivial).elim⟩
+    · exact .ofLocal (.choiceCommitValue _ _ _)
+    · exact .ofLocal (.choiceCommitChoice _ _ _ _)
+    · exact .ofLocal (.choiceRollback _ _)
+    · exact .operand fun hr => .ofLocal (.insideChoice σ₀ b (iha.reduction hr))
   | _ => trivial
 
 theorem Expr.step_sound {e : Expr} {σ : Store} {c : Config} (h : e.step σ = some c) :

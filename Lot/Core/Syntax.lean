@@ -37,8 +37,8 @@ mutual
     | deref : Expr → Expr                                  -- !e
     | assign : Expr → Expr → Expr                          -- e₁ := e₂
     -- These two arise only during evaluation, never in a program that is statically type-checked.
-    | choiceSaved : List Value → Expr → Expr → Expr        -- e₁ |⟨σ₀⟩ e₂
-    | splitSaved : List Value → Expr → Expr → Expr → Expr  -- split⟨σ₀⟩ e f g
+    | choiceSaved : List Value → Expr → Expr → Expr        -- e₁ |_σ₀ e₂
+    | splitSaved : List Value → Expr → Expr → Expr → Expr  -- split_σ₀ e f g
 end
 
 abbrev Store := List Value
