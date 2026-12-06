@@ -32,5 +32,6 @@ The proofs are checked if both builds succeed. The code contains no `sorry`.
 | `Lot/Metatheory/Progress.lean` | Progress of the type system |
 | `Lot/Metatheory/Preservation.lean` | Preservation of the type system |
 | `Lot/Metatheory/TypeSoundness.lean` | Soundness of the type system |
+| `Lot/Metatheory/Inference/` | Soundness and completeness of type inference |
 | `Lot/Metatheory/Boundary.lean` | Rollback and commit at `split` and `\|` |
 | `Lot/Examples/` | Example programs, each checked to reduce to its stated result |
