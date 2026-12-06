@@ -1,6 +1,6 @@
 module
 
-public import Lot.Typing.Rules
+public import Lot.Metatheory.Typing
 
 @[expose] public section
 
@@ -63,26 +63,6 @@ theorem OrdinaryCtx.val_or_step (O : OrdinaryCtx) (hO : O ≠ .hole) {e : Expr} 
   · exact .inr (h.lift hO)
 
 /-! ## Values -/
-
--- Γ, Σ ⊢ v : τ ⊣ r  ⟹  r = none  or  r = some Σ
-theorem Expr.HasType.output_of_val {Γ : TyCtx} {S : StoreTy} {v : Value} {τ : Ty}
-    {r : Option StoreTy} (h : Expr.HasType Γ S (.val v) τ r) : r = none ∨ r = some S := by
-  cases h <;> simp
-
-theorem Expr.HasType.none_of_val {Γ : TyCtx} {S : StoreTy} {v : Value} {τ : Ty}
-    {r : Option StoreTy} : Expr.HasType Γ S (.val v) τ r → Expr.HasType Γ S (.val v) τ none
-  | .noRuntimeNode h => h
-  | .unit => .unit
-  | .int n => .int n
-  | .lam h => .lam h
-  | .nil => .nil
-  | .tuple h₁ h₂ => .tuple h₁ h₂
-  | .loc h => .loc h
-
-theorem Store.HasType.length_eq {Γ : TyCtx} {S : StoreTy} {σ : Store}
-    (h : Store.HasType Γ S σ) : σ.length = S.length := by
-  cases h with
-  | intro h _ => exact h
 
 /-- The store typing of a value's output is `Σ`. -/
 theorem Expr.HasType.store_of_val {Γ : TyCtx} {S : StoreTy} {v : Value} {τ : Ty}
