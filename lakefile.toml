@@ -10,3 +10,5 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "Lot"
+globs = ["Lot", "Lot.Examples", "Lot.AxiomCheck"]
+leanOptions = { warningAsError = true }

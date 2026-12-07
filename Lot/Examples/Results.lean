@@ -10,14 +10,14 @@ def addTen : Expr := .lam (.intOp .add (.var 0) (.int 10))
 
 -- addTen fail → fail
 -- There is no argument value with which to run the body.
-example : Evaluates
+theorem ex1 : Evaluates
     (.app addTen .fail, [])
     (.fail, []) := by
   dsimp [addTen]
   derive_result
 
 -- addTen 1 → 11
-example : Evaluates
+theorem ex2 : Evaluates
     (.app addTen (.int 1), [])
     (.int 11, []) := by
   dsimp [addTen]
@@ -25,7 +25,7 @@ example : Evaluates
 
 -- addTen (1 | 2) → 11 | addTen 2
 -- The choice passes through the application. Evaluation stops at the first value.
-example : Evaluates
+theorem ex3 : Evaluates
     (.app addTen (.choice (.int 1) (.int 2)), [])
     (.choice (.int 11) (.app addTen (.int 2)), []) := by
   dsimp [addTen]
@@ -33,7 +33,7 @@ example : Evaluates
 
 -- all (addTen (1 | 2)) → [11, 12]
 -- Both argument results continue through the body.
-example : Evaluates
+theorem ex4 : Evaluates
     (all (.app addTen (.choice (.int 1) (.int 2))), [])
     (.tuple (.cons (.int 11) (.cons (.int 12) .nil)), []) := by
   dsimp [addTen, all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -41,7 +41,7 @@ example : Evaluates
 
 -- all (addTen (2 | fail | 1 | 2)) → [12, 11, 12]
 -- Failure contributes no result; successful results keep their order and duplicates.
-example : Evaluates
+theorem ex5 : Evaluates
     (all (.app addTen (.choice (.int 2) (.choice .fail (.choice (.int 1) (.int 2))))), [])
     (.tuple (.cons (.int 12) (.cons (.int 11) (.cons (.int 12) .nil))), []) := by
   dsimp [addTen, all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -49,7 +49,7 @@ example : Evaluates
 
 -- all ((addTen | (λx. x * 2)) (1 | 2)) → [11, 12, 2, 4]
 -- Each function receives every argument result before the next function is used.
-example : Evaluates
+theorem ex6 : Evaluates
     (all (.app (.choice addTen (.lam (.intOp .mul (.var 0) (.int 2))))
       (.choice (.int 1) (.int 2))), [])
     (.tuple (.cons (.int 11) (.cons (.int 12) (.cons (.int 2) (.cons (.int 4) .nil)))), []) := by
@@ -58,28 +58,28 @@ example : Evaluates
 
 -- 3 < 5 → 3
 -- A successful comparison returns its left operand.
-example : Evaluates
+theorem ex7 : Evaluates
     (.intOp .lt (.int 3) (.int 5), [])
     (.int 3, []) := by
   derive_result
 
 -- 10 + (3 < 5) → 13
 -- The returned operand participates in further computation.
-example : Evaluates
+theorem ex8 : Evaluates
     (.intOp .add (.int 10) (.intOp .lt (.int 3) (.int 5)), [])
     (.int 13, []) := by
   derive_result
 
 -- 10 + (5 < 3) → fail
 -- A failed comparison supplies no operand for the addition.
-example : Evaluates
+theorem ex9 : Evaluates
     (.intOp .add (.int 10) (.intOp .lt (.int 5) (.int 3)), [])
     (.fail, []) := by
   derive_result
 
 -- all ((5 | 1 | 3) < 4) → [1, 3]
 -- Comparisons filter the left-hand results.
-example : Evaluates
+theorem ex10 : Evaluates
     (all (.intOp .lt (.choice (.int 5) (.choice (.int 1) (.int 3))) (.int 4)), [])
     (.tuple (.cons (.int 1) (.cons (.int 3) .nil)), []) := by
   dsimp [all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -87,7 +87,7 @@ example : Evaluates
 
 -- all (3 < (2 | 4 | 5)) → [3, 3]
 -- Each successful comparison returns the same left operand.
-example : Evaluates
+theorem ex11 : Evaluates
     (all (.intOp .lt (.int 3) (.choice (.int 2) (.choice (.int 4) (.int 5)))), [])
     (.tuple (.cons (.int 3) (.cons (.int 3) .nil)), []) := by
   dsimp [all, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -95,14 +95,14 @@ example : Evaluates
 
 -- (λx. 7) fail → fail
 -- Even an unused argument is evaluated.
-example : Evaluates
+theorem ex12 : Evaluates
     (.app (.lam (.int 7)) .fail, [])
     (.fail, []) := by
   derive_result
 
 -- all ([1 | 2, 1 | 2]) → [[1, 1], [1, 2], [2, 1], [2, 2]]
 -- Each tuple position makes its own choice.
-example : Evaluates
+theorem ex13 : Evaluates
     (all (.cons (.choice (.int 1) (.int 2)) (.cons (.choice (.int 1) (.int 2)) .nil)), [])
     (.tuple (.cons (.tuple (.cons (.int 1) (.cons (.int 1) .nil)))
       (.cons (.tuple (.cons (.int 1) (.cons (.int 2) .nil)))
@@ -113,7 +113,7 @@ example : Evaluates
 
 -- all ((λx. [x, x]) (1 | 2)) → [[1, 1], [2, 2]]
 -- Binding selects a value once, and both uses of x share it.
-example : Evaluates
+theorem ex14 : Evaluates
     (all (.app (.lam (.cons (.var 0) (.cons (.var 0) .nil))) (.choice (.int 1) (.int 2))), [])
     (.tuple (.cons (.tuple (.cons (.int 1) (.cons (.int 1) .nil)))
       (.cons (.tuple (.cons (.int 2) (.cons (.int 2) .nil))) .nil)), []) := by
@@ -122,7 +122,7 @@ example : Evaluates
 
 -- all ((λx. (λf. (λx. f x) (1 | 2)) (λy. x + y)) 10) → [11, 12]
 -- The function f retains the outer x = 10; the inner x supplies 1 or 2 as its argument.
-example : Evaluates
+theorem ex15 : Evaluates
     (all (.app (.lam (
       .app (.lam (
         .app (.lam (.app (.var 1) (.var 0))) (.choice (.int 1) (.int 2))))
@@ -134,21 +134,21 @@ example : Evaluates
 
 -- [1, fail | 2] → [1, 2]
 -- A successful alternative supplies the second element.
-example : Evaluates
+theorem ex16 : Evaluates
     (.cons (.int 1) (.cons (.choice .fail (.int 2)) .nil), [])
     (.tuple (.cons (.int 1) (.cons (.int 2) .nil)), []) := by
   derive_result
 
 -- [1, fail] → fail
 -- Every element must produce a value.
-example : Evaluates
+theorem ex17 : Evaluates
     (.cons (.int 1) (.cons .fail .nil), [])
     (.fail, []) := by
   derive_result
 
 -- [1, fail][0] → fail
 -- Indexing waits for the whole tuple, including its tail.
-example : Evaluates
+theorem ex18 : Evaluates
     (.index (.cons (.int 1) (.cons .fail .nil)) (.int 0), [])
     (.fail, []) := by
   derive_result
@@ -160,7 +160,7 @@ def boxes : Expr := .cons .nil (.cons (.cons (.int 1) (.cons (.int 2) .nil)) .ni
 
 -- boxes[0] → []
 -- Retrieving an empty tuple succeeds.
-example : Evaluates
+theorem ex19 : Evaluates
     (.index boxes (.int 0), [])
     (.nil, []) := by
   dsimp [boxes]
@@ -168,7 +168,7 @@ example : Evaluates
 
 -- boxes[1] → [1, 2]
 -- Indexing preserves the selected tuple as a single result.
-example : Evaluates
+theorem ex20 : Evaluates
     (.index boxes (.int 1), [])
     (.tuple (.cons (.int 1) (.cons (.int 2) .nil)), []) := by
   dsimp [boxes]
@@ -176,7 +176,7 @@ example : Evaluates
 
 -- boxes[2] → fail
 -- An absent position produces no result.
-example : Evaluates
+theorem ex21 : Evaluates
     (.index boxes (.int 2), [])
     (.fail, []) := by
   dsimp [boxes]
@@ -184,7 +184,7 @@ example : Evaluates
 
 -- boxes[2 | -1 | (2 - 1)] → [1, 2]
 -- Position expressions can branch and compute; failed positions are discarded.
-example : Evaluates
+theorem ex22 : Evaluates
     (.index boxes (.choice (.int 2) (.choice (.int (-1))
       (.intOp .sub (.int 2) (.int 1)))), [])
     (.tuple (.cons (.int 1) (.cons (.int 2) .nil)), []) := by
@@ -193,7 +193,7 @@ example : Evaluates
 
 -- all (([7] | [8, 9])[0]) → [7, 8]
 -- Indexing applies to each tuple result.
-example : Evaluates
+theorem ex23 : Evaluates
     (all (.index (.choice (.cons (.int 7) .nil) (.cons (.int 8) (.cons (.int 9) .nil)))
       (.int 0)), [])
     (.tuple (.cons (.int 7) (.cons (.int 8) .nil)), []) := by

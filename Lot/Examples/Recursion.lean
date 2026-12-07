@@ -10,7 +10,7 @@ def fact : Expr :=
     (.intOp .mul (.var 0) (.app (.var 1) (.intOp .sub (.var 0) (.int 1)))))))
 
 -- fact 3 → 6
-example : Evaluates
+theorem ex1 : Evaluates
     (.app fact (.int 3), [])
     (.int 6, []) := by
   dsimp [fact, ifThenElse, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -18,7 +18,7 @@ example : Evaluates
 
 -- all (fact (2 | 3)) → [2, 6]
 -- Each argument result gets its own recursive computation.
-example : Evaluates
+theorem ex2 : Evaluates
     (all (.app fact (.choice (.int 2) (.int 3))), [])
     (.tuple (.cons (.int 2) (.cons (.int 6) .nil)), []) := by
   dsimp [fact, all, ifThenElse, forLoop, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift,
@@ -37,7 +37,7 @@ def sum : Expr :=
 
 -- sum [1, 2, 3] → 6
 -- The recursion ends when the index is out of range.
-example : Evaluates
+theorem ex3 : Evaluates
     (.app sum (.cons (.int 1) (.cons (.int 2) (.cons (.int 3) .nil))), [])
     (.int 6, []) := by
   dsimp [sum, ifThenElse, scope, letIn, seq, Expr.delay, Expr.force, Expr.shift, shiftIndex]
@@ -45,7 +45,7 @@ example : Evaluates
 
 -- fix fail → fail
 -- Without a function there is no fixed point.
-example : Evaluates
+theorem ex4 : Evaluates
     (.fix .fail, [])
     (.fail, []) := by
   derive_result
