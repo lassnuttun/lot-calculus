@@ -121,4 +121,12 @@ theorem ex10 : Evaluates (one writeAndFail, []) (.fail, []) := by
     shiftIndex]
   derive_result
 
+-- ((ℓ₀ := 1; 1) | 2) = 2 → 2, from and to the store [0]
+-- The comparison outside the choice makes the first alternative fail, and its write is undone.
+theorem ex11 : Evaluates
+    (.intOp .eq (.choice (seq (.assign (.loc 0) (.int 1)) (.int 1)) (.int 2)) (.int 2), [.int 0])
+    (.int 2, [.int 0]) := by
+  dsimp [seq, Expr.shift]
+  derive_result
+
 end Lot.Examples.Store
