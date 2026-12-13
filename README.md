@@ -13,7 +13,6 @@ repository root, run:
 lake exe cache get       # Download precompiled mathlib dependencies
 lake build               # Check the proofs, the examples and the axioms used
 lake build Lot.Demo      # Run the demo programs and print their output
-ocaml Lot/Demo.ml        # Run the OCaml version of the demo, for comparison
 ```
 
 `lake build` succeeds only if Lean verifies every proof of the metatheory, every
@@ -53,7 +52,6 @@ Lot/
 │   ├── Syntax.lean           OCaml-like notation for core terms
 │   └── Run.lean              Displays type, result and steps in the editor or terminal
 ├── Demo.lean                 Demo programs
-├── Demo.ml                   The demo in OCaml, for comparison
 └── AxiomCheck.lean           Check of the axioms used
 ```
 
@@ -76,7 +74,3 @@ the type checker and the evaluator:
 In a terminal the output is plain text. In VS Code with the Lean 4 extension,
 the infoview formats it for reading: tables, snapshots as subscripts, and
 highlighted runtime nodes and changes to the store.
-
-`Lot/Demo.ml` writes the same program in OCaml, for comparison. Running it is
-optional and needs an OCaml installation, for example `sudo apt install ocaml`
-on Debian or Ubuntu. It was tested with OCaml 5.4.0.
