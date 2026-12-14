@@ -2,7 +2,7 @@
 
 A Lean 4 formalization of λot, a λ calculus with expressions that produce zero,
 one, or multiple results, and with mutable references whose writes are rolled
-back on failure. See the progress report for the design and the results.
+back on failure. See the technical report for the design and the results.
 
 ## Building
 
