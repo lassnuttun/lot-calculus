@@ -1,0 +1,590 @@
+% Compile with: latexmk -pdf slides.tex
+\documentclass[aspectratio=169,11pt,t]{beamer}
+\usepackage[LGR,T1]{fontenc}
+\usepackage{newpxtext}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[lining]{FiraMono}
+\usefonttheme{professionalfonts}
+\usepackage{amsmath}
+\usepackage{newpxmath}
+\usepackage{array,booktabs}
+\usepackage{mathpartir}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% ---------- Look ----------
+\definecolor{ink}{HTML}{1F2430}
+\definecolor{soft}{HTML}{6B7280}
+\definecolor{rec}{HTML}{C2570C}   % recorded stores and changes to the store
+\definecolor{bnd}{HTML}{DCE9F7}   % transaction boundary
+\definecolor{bndline}{HTML}{2F6DB5}
+\definecolor{path}{HTML}{0F766E}      % the path to the part that runs now
+\definecolor{pathfill}{HTML}{E1F1EE}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=bndline}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{0.55cm}\insertframetitle\par\vspace{0.25cm}}
+\setbeamertemplate{footline}{\hfill\color{soft}\footnotesize\insertframenumber\hspace{0.5cm}\vspace{0.3cm}}
+\setbeamersize{text margin left=1cm,text margin right=1cm}
+\newcommand{\muted}[1]{{\color{soft}#1}}
+\newcommand{\rec}[1]{{\color{rec}#1}}
+\newcommand{\hl}[1]{{\color{bndline}\bfseries #1}}
+\newcommand{\inb}[1]{\tikz[baseline=(b.base)]\node[fill=bnd,draw=bndline,rounded corners=2pt,inner sep=4pt](b){$#1$};}
+
+% ---------- Notation, as in the report ----------
+\newcommand{\lot}{{\fontencoding{LGR}\selectfont l}ot} % the letter lambda in the text font, so that it can be bold
+\newcommand{\config}[2]{\langle #1,\;#2\rangle}
+\newcommand{\step}{\mathrel{\to}}
+\newcommand{\steps}{\mathrel{\to^{*}}}
+\newcommand{\nostep}{\mathrel{\not\to}}
+\newcommand{\rn}[1]{\mbox{\textsf{#1}}}
+\newcommand{\lfail}{\mathtt{fail}}
+\newcommand{\lref}{\mathtt{ref}}
+\newcommand{\lunit}{()}
+\newcommand{\lam}[2]{\lambda #1.\,#2}
+\newcommand{\thunk}[1]{\lambda\_.\,#1}
+\newcommand{\ch}{\mathbin{\boldsymbol{|}}}
+\newcommand{\chS}[1]{\mathbin{\rec{\boldsymbol{|}_{#1}}}}
+\newcommand{\lsplit}[3]{\mathtt{split}\;#1\;#2\;#3}
+\newcommand{\lassign}[2]{#1 \mathrel{:=} #2}
+\newcommand{\lderef}[1]{{!#1}}
+\newcommand{\hole}{[\cdot]}
+\newcommand{\plug}[2]{#1[#2]}
+\newcommand{\tint}{\mbox{\sffamily int}}
+\newcommand{\none}{\mbox{\sffamily none}}
+\newcommand{\some}[1]{\mbox{\sffamily some}\;#1}
+\newcommand{\hasty}[5]{#1, #2 \vdash #3 : #4 \dashv #5}
+
+% Only for the rules at the end
+\renewcommand{\TirNameStyle}[1]{\textsf{\scriptsize #1}}
+\DeclareMathOperator{\dom}{dom}
+\newcommand{\lstep}{\mathrel{\leadsto}}
+\newcommand{\lfix}{\mathtt{fix}}
+\newcommand{\lcons}[2]{#1 \mathbin{::} #2}
+\newcommand{\lsplitS}[4]{\mathtt{split}_{\rec{#1}}\;#2\;#3\;#4}
+\newcommand{\sub}[3]{#1\{#2/#3\}}
+\newcommand{\update}[3]{#1[#2\mapsto #3]}
+\newcommand{\tunit}{\mbox{\sffamily unit}}
+\newcommand{\tref}[1]{#1\;\mbox{\sffamily ref}}
+\newcommand{\stty}[3]{#1, #2 \vdash #3}
+\newcommand{\rname}[1]{\mbox{\scriptsize\textsf{#1}}}
+
+\begin{document}
+
+% ---------- 1 ----------
+\begin{frame}[plain]
+  \vspace{2.2cm}
+  {\Huge\bfseries \lot{} Calculus}\par\vspace{0.4cm}
+  {\large A $\lambda$-calculus with lots of results and mutable state}\par
+  \vspace{2.2cm}
+  Yinan Hu\par
+  \muted{CS-462, Programming Language Foundations}
+\end{frame}
+
+% ---------- 2 ----------
+\begin{frame}{An expression may produce any number of results}
+  \large
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+    $1 \ch 2$ & produces $1$, then $2$\\
+    $1 < 2$ & produces $1$\\
+    $2 < 1$ & fails, like the expression $\lfail$\\
+    $(1 \ch 2) + (10 \ch 20)$ & produces $11$, $21$, $12$, $22$
+  \end{tabular}
+
+  \vspace{0.5cm}
+  An expression that produces no result \emph{fails}.\par\vspace{0.25cm}
+  An operation runs once for every combination of results of its operands.\\
+  If an operand fails, the operation fails too.
+
+  \vfill
+  \muted{\footnotesize Based on the Verse calculus (Augustsson et al., ICFP 2023), without logical
+  variables, and with mutable references and types.}
+  \vspace{0.2cm}
+\end{frame}
+
+% ---------- 3 ----------
+\begin{frame}{A program inspects results with \texttt{split}}
+  \vspace{0.3cm}
+  \[
+  \lsplit{e}{f}{g}\;\steps\;
+  \begin{cases}
+    f\,\lunit & \text{if $e$ fails}\\[4pt]
+    g\,v\,(\thunk{e'}) & \text{if the first result of $e$ is $v$;
+      $e'$ produces the rest}
+  \end{cases}
+  \]
+
+  \vspace{0.5cm}
+  Conditionals and loops are derived from \texttt{split}:
+
+  \vspace{0.3cm}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}>{\small}l@{\hspace{0.7cm}}l@{}}
+    \texttt{if (let x = 1 | 2 | 3; x > 1) then x else 0} & evaluates to $2$\\
+    \texttt{for (let x = 1 | 2 | 3; x > 1) do x * 10 done} & evaluates to $[20, 30]$
+  \end{tabular}
+\end{frame}
+
+% ---------- 4 ----------
+\begin{frame}[fragile]{4-queens: search that updates state}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \strut\par\vspace{-1.2\baselineskip}
+      \footnotesize
+\begin{semiverbatim}
+\color{soft}let rec refs n =
+  if (n > 0) then ref 0 :: refs (n - 1)
+  else [] in
+let cols = refs 4 in
+let diag1 = refs 7 in let diag2 = refs 7 in\color{ink}
+let mark r = \hl{!r = 0; r := 1} in
+let rec place row =
+  if (row < 4) then
+    (let col = \hl{0 | 1 | 2 | 3} in
+     mark cols.(col);
+     mark diag1.(row + col);
+     mark diag2.(row - col + 3);
+     col :: place (row + 1))
+  else [] in
+one\{place 0\}
+\end{semiverbatim}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \strut\par\vspace{-0.8\baselineskip}
+      \only<1>{%
+        \vspace{0.1cm}
+        Each column and diagonal has a reference, $0$ at first.\par\vspace{0.4cm}
+        \texttt{mark} fails if the column or diagonal is taken.\par\vspace{0.4cm}
+        \texttt{one} takes the first solution.\par\vspace{0.4cm}
+        \textbf{No need to undo marks by hand.}}%
+      \only<2>{%
+        \centering
+        \begin{tikzpicture}[scale=0.6]
+          \foreach \r in {0,...,3} \foreach \c in {0,...,3} {
+            \pgfmathparse{mod(\r+\c,2)==0 ? "white" : "bnd"}
+            \fill[\pgfmathresult] (\c,-\r) rectangle ++(1,-1);}
+          \draw[bndline] (0,0) rectangle (4,-4);
+          \foreach \r/\c in {0/1,1/3,2/0,3/2}
+            \node[font=\bfseries] at (\c+0.5,-\r-0.5) {Q};
+        \end{tikzpicture}\par\vspace{0.15cm}
+        \texttt{[1; 3; 0; 2]}\par\vspace{0.35cm}
+        \small
+        \begin{tabular}{@{}l@{\hspace{0.4cm}}l@{}}
+          \texttt{cols} & \texttt{1 1 1 1}\\
+          \texttt{diag1} & \texttt{0 1 1 0 1 1 0}\\
+          \texttt{diag2} & \texttt{0 1 1 0 1 1 0}
+        \end{tabular}\par\vspace{0.3cm}
+        Only the marks of the 4 queens are left.}%
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------- 5 ----------
+\begin{frame}{A choice undoes the writes of an alternative that fails}
+  \renewcommand{\arraystretch}{1.36}
+  \newcommand{\sz}{\{\ell \mapsto 0\}}
+  \newcommand{\so}{\{\ell \mapsto 1\}}
+  $\begin{array}{@{}l@{\;\;}l@{\hspace{1.2cm}}l@{}}
+    & \config{((\lassign{\ell}{1};\, 1) \ch 2) = 2}{\sz} & \\
+    \step & \config{(\lassign{\ell}{1};\, 1) = 2 \;\ch\; 2 = 2}{\sz} & \muted{\text{copy the context}}\\
+    \step & \config{(\lunit;\, 1) = 2 \;\chS{\sz}\; 2 = 2}{\rec{\so}} & \muted{\text{record the store}}\\
+    \step & \config{1 = 2 \;\chS{\sz}\; 2 = 2}{\so} & \\
+    \step & \config{\lfail \;\chS{\sz}\; 2 = 2}{\so} & \\
+    \step & \config{\lfail \;\ch\; 2 = 2}{\rec{\sz}} & \muted{\text{reset the store}}\\
+    \step & \config{2 = 2}{\sz} & \\
+    \step & \config{2}{\sz} &
+  \end{array}$
+
+  \vspace{0.35cm}
+  The first alternative fails only because of the context $\hole = 2$,\\
+  so the context has to run inside the alternative.
+\end{frame}
+
+% ---------- 6 ----------
+\begin{frame}{\texttt{split} undoes writes too, but the context stays outside}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      $((\lassign{\ell}{1};\, 1) \ch 2) = 2$\par\vspace{0.45cm}
+      \inb{(\lassign{\ell}{1};\, 1) = 2}$\;\ch\; 2 = 2$\par\vspace{0.45cm}
+      $\steps\;\config{2}{\rec{\{\ell \mapsto 0\}}}$\par\vspace{0.7cm}
+      \begin{minipage}{0.92\linewidth}\raggedright
+        Whether an alternative fails also depends on the context.
+      \end{minipage}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      $(\lsplit{(\lassign{\ell}{1};\, 1)}{f}{g}) = 2$\par\vspace{0.45cm}
+      $(\mathtt{split}\;$\inb{\lassign{\ell}{1};\, 1}$\;f\;g) = 2$\par\vspace{0.45cm}
+      $\steps\;\config{\lfail}{\rec{\{\ell \mapsto 1\}}}$\par\vspace{0.7cm}
+      \begin{minipage}{0.92\linewidth}\raggedright
+        Whether the operand of \texttt{split} fails depends on the operand alone.
+      \end{minipage}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.9cm}
+  \centering
+  \raisebox{-1pt}{\tikz\node[fill=bnd,draw=bndline,rounded corners=2pt,minimum width=0.5cm,minimum height=0.28cm]{};}\; If the expression in the box fails, its writes are undone.\par
+  \vspace{0.25cm}
+  \muted{\small Here $f = \thunk{2}$ and $g = \lam{x}{\thunk{x}}$, and both programs start from
+  $\{\ell \mapsto 0\}$.}
+\end{frame}
+
+% ---------- 7 ----------
+\begin{frame}{Transactionality}
+  \renewcommand{\arraystretch}{1.4}
+  Let $O$ be a call-by-value context whose hole is not inside a \texttt{split} or a choice.
+
+  \vspace{0.3cm}
+  For \texttt{split}, under every $O$:
+  \[
+  \begin{array}{@{}r@{\;\implies\;}l@{}}
+  \config{e}{\sigma} \steps \config{\lfail}{\sigma'}
+    & \config{\plug{O}{\lsplit{e}{f}{g}}}{\sigma} \steps \config{\plug{O}{f\,\lunit}}{\rec{\sigma}}\\
+  \config{e}{\sigma} \steps \config{v}{\sigma'}
+    & \config{\plug{O}{\lsplit{e}{f}{g}}}{\sigma} \steps \config{\plug{O}{g\,v\,(\thunk{\lfail})}}{\rec{\sigma'}}\\
+  \config{e}{\sigma} \steps \config{v \ch e'}{\sigma'}
+    & \config{\plug{O}{\lsplit{e}{f}{g}}}{\sigma} \steps \config{\plug{O}{g\,v\,(\thunk{e'})}}{\rec{\sigma'}}
+  \end{array}
+  \]
+  For a choice, after $O$ has been copied into the alternatives:
+  \[
+  \begin{array}{@{}r@{\;\implies\;}l@{}}
+  \config{e_1}{\sigma} \steps \config{\lfail}{\sigma'}
+    & \config{e_1 \ch e_2}{\sigma} \steps \config{e_2}{\rec{\sigma}}\\
+  \config{e_1}{\sigma} \steps \config{v}{\sigma'}
+    & \config{e_1 \ch e_2}{\sigma} \steps \config{v \ch e_2}{\rec{\sigma'}}\\
+  \config{e_1}{\sigma} \steps \config{v \ch e_1'}{\sigma'}
+    & \config{e_1 \ch e_2}{\sigma} \steps \config{v \ch (e_1' \ch e_2)}{\rec{\sigma'}}
+  \end{array}
+  \]
+\end{frame}
+
+% ---------- 8 ----------
+\begin{frame}{A well-typed program never gets stuck}
+  \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+    \muted{program} & \texttt{let mark r = !r = 0; r := 1 in mark 3}\\
+    \muted{evaluation} & stuck at \texttt{!3}\\
+    \muted{type inference} & rejected
+  \end{tabular}
+
+  \vspace{0.7cm}
+  \textbf{Type soundness.}
+  If $\cdot, \Sigma \vdash \config{e}{\sigma} : \tau$ and
+  $\config{e}{\sigma} \steps \config{e'}{\sigma'} \nostep$, then
+  \begin{itemize}
+    \item $e'$ is $\lfail$, a value $v$, or $v \ch e''$;
+    \item $\cdot, \Sigma' \vdash \config{e'}{\sigma'} : \tau$ for some $\Sigma'$.
+  \end{itemize}
+
+  \vspace{0.5cm}
+  $\lfail$ can have any type. Types are inferred, so programs need no annotations.
+\end{frame}
+
+% ---------- 9 ----------
+\begin{frame}{Undoing writes makes soundness harder to prove}
+  \vspace{-0.45cm}\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}%
+  Preservation must type every configuration reached during evaluation, such as
+  \[
+    \config{(\mathtt{split}_{\rec{\sigma_0}}\;({\color{path}\lderef{\ell_2}} \mathbin{\boldsymbol{|}_{\rec{\sigma_1}}} \lderef{\ell_1})\;f\;g) + \lderef{\ell_0}}{{\color{path}\sigma}}
+  \]
+
+  \centering
+  \begin{tikzpicture}[
+      x=1cm,y=1cm,
+      every node/.style={inner sep=3pt},
+      on/.style={draw=path,fill=white,rounded corners=3pt,minimum height=0.56cm,minimum width=1.6cm,inner sep=2pt,line width=0.9pt},
+      off/.style={draw=soft!60,fill=white,rounded corners=3pt,minimum height=0.56cm,minimum width=1.2cm,inner sep=2pt},
+      lab/.style={font=\small,anchor=west}]
+    % the path
+    \path[use as bounding box] (-1.95,0.42) rectangle (11.4,-3.42);
+    \fill[pathfill,rounded corners=6pt] (-1.95,0.42) rectangle (3.2,-3.42);
+    \draw[path,line width=2pt] (0,0) -- (0,-3);
+    \node[on] (p0) at (0,0) {$+$};
+    \node[on] (p1) at (0,-1) {$\mathtt{split}_{\rec{\sigma_0}}$};
+    \node[on] (p2) at (0,-2) {$\boldsymbol{|}_{\rec{\sigma_1}}$};
+    \node[on] (p3) at (0,-3) {$\lderef{\ell_2}$};
+    % off the path
+    \node[off] (o0) at (5.3,0) {$\lderef{\ell_0}$};
+    \node[off] (o1) at (5.3,-1) {$f,\;g$};
+    \node[off] (o2) at (5.3,-2) {$\lderef{\ell_1}$};
+    \foreach \k in {0,1,2} \draw[soft!60] (p\k) -- (o\k);
+    % the stores, then their typings
+    \only<1>{
+      \node[lab] at (7.7,0) {$\rec{\sigma_0} = \{\ell_0 \mapsto 0\}$};
+      \node[lab] at (7.7,-1) {$\rec{\sigma_0} = \{\ell_0 \mapsto 0\}$};
+      \node[lab] at (7.7,-2) {$\rec{\sigma_1} = \{\ell_0 \mapsto 0,\, \ell_1 \mapsto 1\}$};
+      \node[lab] at (3.35,-3) {${\color{path}\sigma} = \{\ell_0 \mapsto 0,\, \ell_1 \mapsto 1,\, \ell_2 \mapsto 2\}$};
+    }
+    \only<2>{
+      \node[lab] at (7.7,0) {$\rec{\Sigma_0} = \{\ell_0 : \tint\}$};
+      \node[lab] at (7.7,-1) {$\rec{\Sigma_0} = \{\ell_0 : \tint\}$};
+      \node[lab] at (7.7,-2) {$\rec{\Sigma_1} = \{\ell_0 : \tint,\, \ell_1 : \tint\}$};
+      \node[lab] at (3.35,-3) {${\color{path}\Sigma_c} = \{\ell_0 : \tint,\, \ell_1 : \tint,\, \ell_2 : \tint\}$};
+    }
+    % the judgment around each node
+    \only<2>{
+      \foreach \k/\S in {0/\rec{\Sigma_0},1/\rec{\Sigma_0},2/\rec{\Sigma_1},3/{\color{path}\Sigma_c}}
+        \node[anchor=east] at (-0.82,-\k) {$\S \vdash$};
+      \foreach \k in {0,...,3}
+        \node[anchor=west,fill=pathfill,inner xsep=2pt] at (0.85,-\k) {$\dashv \some{{\color{path}\Sigma_c}}$};
+      \foreach \k/\S in {0/\rec{\Sigma_0},1/\rec{\Sigma_0},2/\rec{\Sigma_1}} {
+        \node[anchor=east,fill=white,inner xsep=2pt] at (4.7,-\k) {$\S \vdash$};
+        \node[anchor=west] at (5.92,-\k) {$\dashv \none$};}
+      \draw[path,line width=1.2pt,-{Stealth[length=6pt]}] (2.95,-3.2) -- (2.95,0.25);
+    }
+  \end{tikzpicture}
+
+  \vspace{0.05cm}
+  \raggedright
+  \only<1>{{\color{path}\textbf{On the path:}} leads to the part that runs now, in the current store {\color{path}$\sigma$}.\\[2pt]
+    \textbf{Off the path:} waits. After a reset, only the locations shown still exist.}%
+  \only<2>{{\color{path}\textbf{On the path:}} $\dashv \some{{\color{path}\Sigma_c}}$ passes {\color{path}$\Sigma_c$} up to the root, where\\[2pt]
+    \hspace*{1.2em}$\Gamma, \Sigma \vdash \config{e}{{\color{path}\sigma}} : \tau$ \;if\;
+    $\hasty{\Gamma}{\Sigma}{e}{\tau}{\some{{\color{path}\Sigma_c}}}$ \;and\; $\Gamma, {\color{path}\Sigma_c} \vdash {\color{path}\sigma}$.\\[2pt]
+    \textbf{Off the path:} $\dashv \none$ means that no store is recorded inside, so $\Sigma$ can grow.}
+\end{frame}
+
+% ---------- 10 ----------
+\begin{frame}{Conclusion}
+  \vspace{-0.3cm}
+  \lot{}: lots of results and mutable state, where writes are undone on failure.
+
+  \vspace{0.3cm}
+  \textbf{Proved in Lean}
+
+  \vspace{0.15cm}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\hspace{0.8cm}}l@{}}
+    \hl{Transactionality} & writes are undone on failure and kept otherwise\\
+    \hl{Type soundness} & a well-typed program never gets stuck\\
+    \hl{Determinism} & a configuration has at most one next step\\
+    \hl{Evaluator} & agrees with the reduction rules\\
+    \hl{Type inference} & agrees with the typing rules
+  \end{tabular}
+
+  \vspace{0.25cm}
+  \textbf{What I learned}
+
+  \vspace{0.15cm}
+  \lot{} is an instance of the effects and handlers of Lecture 22: choice, failure and state are
+  its effects, \texttt{split} acts as a handler, and undoing writes on failure is one way to
+  combine them.
+
+  \vspace{0.2cm}
+  \hl{If only Lecture 22 had been Lecture 2.}\,\smash{\raisebox{-0.27cm}{\includegraphics[height=0.8cm]{sweat-smile.png}}}
+\end{frame}
+
+% ---------- Rules, from the report ----------
+\begin{frame}{Reduction: ordinary contexts}
+  \small\vspace{-0.6cm}
+  \[
+  \begin{array}{@{}r@{\;\;}c@{\;\;}l@{}}
+  O & ::= & \hole \mid O\,e \mid v\,O \mid \lfix\,O \mid O \oplus e \mid v \oplus O
+    \mid O[e] \mid v[O] \mid \lcons{O}{e} \mid \lcons{v}{O}\\
+    & \mid & \lref\,O \mid \lderef{O} \mid \lassign{O}{e} \mid \lassign{v}{O}
+  \end{array}
+  \]
+  \vspace{0.2cm}
+
+  $\lstep$ is a step that a subexpression takes by itself, and $\step$ is a step of the whole expression.
+  \vspace{0.2cm}
+  \begin{mathpar}
+  \inferrule*[right=ordinary]
+    {\config{e}{\sigma} \lstep \config{e'}{\sigma'}}
+    {\config{\plug{O}{e}}{\sigma} \step \config{\plug{O}{e'}}{\sigma'}}
+  \end{mathpar}
+  \[
+  \renewcommand{\arraystretch}{1.4}
+  \begin{array}{@{}l@{\;\step\;}l@{\qquad}l@{\qquad}r@{}}
+  \config{\plug{O}{\lfail}}{\sigma} & \config{\lfail}{\sigma} & O \neq \hole & \rname{ordinaryFail}\\
+  \config{\plug{O}{e_1 \ch e_2}}{\sigma} & \config{\plug{O}{e_1} \ch \plug{O}{e_2}}{\sigma} & O \neq \hole & \rname{ordinaryChoice}
+  \end{array}
+  \]
+\end{frame}
+
+\begin{frame}{Reduction: ordinary operations}
+  \small\vspace{-0.6cm}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\;\lstep\;}l@{\hspace{0.5em}}l@{\hspace{0.5em}}r@{}}
+  \config{(\lam{x}{e})\,v}{\sigma} & \config{\sub{e}{v}{x}}{\sigma} & & \rname{beta}\\
+  \config{\lfix\,(\lam{x}{e})}{\sigma} & \config{\sub{e}{\lfix\,(\lam{x}{e})}{x}}{\sigma} & & \rname{fixUnfold}\\
+  \config{n_1 \oplus n_2}{\sigma} & \config{n}{\sigma}
+    & \oplus \in \{+, -, \times\},\ n = n_1 \oplus n_2 & \rname{intOpEval}\\
+  \config{n_1 \oplus n_2}{\sigma} & \config{n_1}{\sigma}
+    & \oplus \text{ a comparison that holds} & \rname{intOpEval}\\
+  \config{n_1 \oplus n_2}{\sigma} & \config{\lfail}{\sigma}
+    & \oplus \text{ a comparison that does not hold} & \rname{intOpEval}\\
+  \config{[v_0, \dots, v_{k-1}][n]}{\sigma} & \config{v_n}{\sigma}
+    & 0 \le n < k & \rname{indexEval}\\
+  \config{[v_0, \dots, v_{k-1}][n]}{\sigma} & \config{\lfail}{\sigma}
+    & n < 0 \text{ or } n \ge k & \rname{indexEval}\\
+  \config{\lcons{v}{[v_1, \dots, v_k]}}{\sigma} & \config{[v, v_1, \dots, v_k]}{\sigma} & & \rname{consTuple}\\
+  \config{\lref\,v}{\sigma} & \config{\ell}{\update{\sigma}{\ell}{v}} & \ell \notin \dom(\sigma) & \rname{alloc}\\
+  \config{\lderef{\ell}}{\sigma} & \config{v}{\sigma} & \sigma(\ell) = v & \rname{deref}\\
+  \config{\lassign{\ell}{v}}{\sigma} & \config{\lunit}{\update{\sigma}{\ell}{v}} & \ell \in \dom(\sigma) & \rname{assign}
+  \end{array}
+  \]
+\end{frame}
+
+\begin{frame}{Reduction: \texttt{split}}
+  \small\vspace{-0.6cm}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\;\lstep\;}l@{\qquad}r@{}}
+  \config{\lsplit{\lfail}{f}{g}}{\sigma} & \config{f\,\lunit}{\sigma} & \rname{splitFail}\\
+  \config{\lsplit{v}{f}{g}}{\sigma} & \config{g\,v\,(\thunk{\lfail})}{\sigma} & \rname{splitValue}\\
+  \config{\lsplit{(v \ch e)}{f}{g}}{\sigma} & \config{g\,v\,(\thunk{e})}{\sigma} & \rname{splitChoice}
+  \end{array}
+  \]
+  \begin{mathpar}
+  \inferrule*[right=enterSplit]
+    {\config{e}{\sigma} \step \config{e'}{\sigma'}}
+    {\config{\lsplit{e}{f}{g}}{\sigma} \lstep \config{\lsplitS{\sigma}{e'}{f}{g}}{\sigma'}}
+  \and
+  \inferrule*[right=insideSplit]
+    {\config{e}{\sigma} \step \config{e'}{\sigma'}}
+    {\config{\lsplitS{\sigma_0}{e}{f}{g}}{\sigma} \lstep \config{\lsplitS{\sigma_0}{e'}{f}{g}}{\sigma'}}
+  \end{mathpar}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\;\lstep\;}l@{\qquad}r@{}}
+  \config{\lsplitS{\sigma_0}{v}{f}{g}}{\sigma} & \config{\lsplit{v}{f}{g}}{\sigma} & \rname{splitCommitValue}\\
+  \config{\lsplitS{\sigma_0}{(v \ch e)}{f}{g}}{\sigma} & \config{\lsplit{(v \ch e)}{f}{g}}{\sigma} & \rname{splitCommitChoice}\\
+  \config{\lsplitS{\sigma_0}{\lfail}{f}{g}}{\sigma} & \config{\lsplit{\lfail}{f}{g}}{\rec{\sigma_0}} & \rname{splitRollback}
+  \end{array}
+  \]
+\end{frame}
+
+\begin{frame}{Reduction: choice}
+  \small\vspace{-0.6cm}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\;\step\;}l@{\qquad}r@{}}
+  \config{\lfail \ch e_2}{\sigma} & \config{e_2}{\sigma} & \rname{choiceFail}\\
+  \config{(v \ch e_1) \ch e_2}{\sigma} & \config{v \ch (e_1 \ch e_2)}{\sigma} & \rname{choiceExpose}
+  \end{array}
+  \]
+  \begin{mathpar}
+  \inferrule*[right=enterChoice]
+    {\config{e_1}{\sigma} \step \config{e_1'}{\sigma'}}
+    {\config{e_1 \ch e_2}{\sigma} \step \config{e_1' \chS{\sigma} e_2}{\sigma'}}
+  \and
+  \inferrule*[right=insideChoice]
+    {\config{e_1}{\sigma} \step \config{e_1'}{\sigma'}}
+    {\config{e_1 \chS{\sigma_0} e_2}{\sigma} \lstep \config{e_1' \chS{\sigma_0} e_2}{\sigma'}}
+  \end{mathpar}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\;\lstep\;}l@{\qquad}r@{}}
+  \config{v \chS{\sigma_0} e_2}{\sigma} & \config{v \ch e_2}{\sigma} & \rname{choiceCommitValue}\\
+  \config{(v \ch e_1) \chS{\sigma_0} e_2}{\sigma} & \config{(v \ch e_1) \ch e_2}{\sigma} & \rname{choiceCommitChoice}\\
+  \config{\lfail \chS{\sigma_0} e_2}{\sigma} & \config{\lfail \ch e_2}{\rec{\sigma_0}} & \rname{choiceRollback}
+  \end{array}
+  \]
+\end{frame}
+
+\begin{frame}{Typing: ordinary operations}
+  \small\vspace{-0.6cm}
+  \begin{mathpar}
+  \inferrule*[right=Left]
+    {\hasty{\Gamma}{\Sigma}{e_1}{\tau_1}{r} \\ \hasty{\Gamma}{\Sigma}{e_2}{\tau_2}{\none}}
+    {\hasty{\Gamma}{\Sigma}{e_1 \circ e_2}{\tau'}{r}}
+  \and
+  \inferrule*[right=Right]
+    {\hasty{\Gamma}{\Sigma}{v}{\tau_1}{\none} \\ \hasty{\Gamma}{\Sigma}{e_2}{\tau_2}{r}}
+    {\hasty{\Gamma}{\Sigma}{v \circ e_2}{\tau'}{r}}
+  \and
+  \inferrule*
+    {\hasty{\Gamma}{\Sigma}{e}{\tau_1}{r}}
+    {\hasty{\Gamma}{\Sigma}{\circ\,e}{\tau'}{r}}
+  \end{mathpar}
+  \vspace{0.2cm}
+  \[
+  \renewcommand{\arraystretch}{1.3}
+  \begin{array}{@{}l@{\quad}l@{\quad}c@{\quad}c@{\quad}c@{\qquad\qquad}l@{\quad}l@{\quad}c@{\quad}c@{}}
+   & e_1 \circ e_2 & \tau_1 & \tau_2 & \tau' & & \circ\,e & \tau_1 & \tau'\\[2pt]
+  \rname{app} & e_1\,e_2 & \tau_2 \to \tau' & \tau_2 & \tau' & \rname{fix} & \lfix\,e & \tau \to \tau & \tau\\
+  \rname{intOp} & e_1 \oplus e_2 & \tint & \tint & \tint & \rname{ref} & \lref\,e & \tau & \tref{\tau}\\
+  \rname{index} & e_1[e_2] & [\tau] & \tint & \tau & \rname{deref} & \lderef{e} & \tref{\tau} & \tau\\
+  \rname{cons} & \lcons{e_1}{e_2} & \tau & [\tau] & [\tau]\\
+  \rname{assign} & \lassign{e_1}{e_2} & \tref{\tau} & \tau & \tunit
+  \end{array}
+  \]
+\end{frame}
+
+\begin{frame}{Typing: recorded stores and configurations}
+  \small\vspace{-0.6cm}
+  \begin{mathpar}
+  \inferrule*[right=splitSaved]
+    {\stty{\Gamma}{\Sigma}{\rec{\sigma_0}} \\ \Sigma \subseteq \Sigma_1 \\
+     \hasty{\Gamma}{\Sigma_1}{e}{\tau}{\some{\Sigma_c}} \\\\
+     \hasty{\Gamma}{\Sigma}{f}{\tunit \to \tau'}{\none} \\
+     \hasty{\Gamma}{\Sigma}{g}{\tau \to (\tunit \to \tau) \to \tau'}{\none}}
+    {\hasty{\Gamma}{\Sigma}{\lsplitS{\sigma_0}{e}{f}{g}}{\tau'}{\some{\Sigma_c}}}
+  \and
+  \inferrule*[right=choiceSaved]
+    {\stty{\Gamma}{\Sigma}{\rec{\sigma_0}} \\ \Sigma \subseteq \Sigma_1 \\
+     \hasty{\Gamma}{\Sigma_1}{e_1}{\tau}{\some{\Sigma_c}} \\
+     \hasty{\Gamma}{\Sigma}{e_2}{\tau}{\none}}
+    {\hasty{\Gamma}{\Sigma}{e_1 \chS{\sigma_0} e_2}{\tau}{\some{\Sigma_c}}}
+  \and
+  \inferrule*[right=noRuntimeNode]
+    {\hasty{\Gamma}{\Sigma}{e}{\tau}{\none}}
+    {\hasty{\Gamma}{\Sigma}{e}{\tau}{\some{\Sigma}}}
+  \end{mathpar}
+
+  \vspace{0.2cm}
+  $\stty{\Gamma}{\Sigma}{\sigma}$ \;if\; $\dom(\sigma) = \dom(\Sigma)$ \;and\;
+  $\hasty{\Gamma}{\Sigma}{\sigma(\ell)}{\Sigma(\ell)}{\none}$ \;for every $\ell \in \dom(\sigma)$.
+
+  \vspace{0.2cm}
+  $\Gamma, \Sigma \vdash \config{e}{\sigma} : \tau$ \;if\;
+  $\hasty{\Gamma}{\Sigma}{e}{\tau}{\some{\Sigma_c}}$ \;and\; $\stty{\Gamma}{\Sigma_c}{\sigma}$ \;for some $\Sigma_c$.
+\end{frame}
+
+\begin{frame}{Typing: variables and values}
+  \small\vspace{-0.6cm}
+  \begin{mathpar}
+  \inferrule*[right=var]{\Gamma(x) = \tau}{\hasty{\Gamma}{\Sigma}{x}{\tau}{\none}}
+  \and
+  \inferrule*[right=unit]{ }{\hasty{\Gamma}{\Sigma}{\lunit}{\tunit}{\none}}
+  \and
+  \inferrule*[right=int]{ }{\hasty{\Gamma}{\Sigma}{n}{\tint}{\none}}
+  \and
+  \inferrule*[right=lam]
+    {\hasty{\Gamma, x : \tau_1}{\Sigma}{e}{\tau_2}{\none}}
+    {\hasty{\Gamma}{\Sigma}{\lam{x}{e}}{\tau_1 \to \tau_2}{\none}}
+  \and
+  \inferrule*[right=loc]{\Sigma(\ell) = \tau}{\hasty{\Gamma}{\Sigma}{\ell}{\tref{\tau}}{\none}}
+  \and
+  \inferrule*[right=nil]{ }{\hasty{\Gamma}{\Sigma}{[]}{[\tau]}{\none}}
+  \and
+  \inferrule*[right=tuple]
+    {\hasty{\Gamma}{\Sigma}{v}{\tau}{\none} \\ \hasty{\Gamma}{\Sigma}{[v_1, \dots, v_k]}{[\tau]}{\none}}
+    {\hasty{\Gamma}{\Sigma}{[v, v_1, \dots, v_k]}{[\tau]}{\none}}
+  \end{mathpar}
+\end{frame}
+
+\begin{frame}{Typing: \texttt{fail}, choice and \texttt{split}}
+  \small\vspace{-0.3cm}
+  \begin{mathpar}
+  \inferrule*[right=fail]{ }{\hasty{\Gamma}{\Sigma}{\lfail}{\tau}{\none}}
+  \and
+  \inferrule*[right=choice]
+    {\hasty{\Gamma}{\Sigma}{e_1}{\tau}{\none} \\ \hasty{\Gamma}{\Sigma}{e_2}{\tau}{\none}}
+    {\hasty{\Gamma}{\Sigma}{e_1 \ch e_2}{\tau}{\none}}
+  \and
+  \inferrule*[right=split]
+    {\hasty{\Gamma}{\Sigma}{e}{\tau}{\none} \\ \hasty{\Gamma}{\Sigma}{f}{\tunit \to \tau'}{\none} \\
+     \hasty{\Gamma}{\Sigma}{g}{\tau \to (\tunit \to \tau) \to \tau'}{\none}}
+    {\hasty{\Gamma}{\Sigma}{\lsplit{e}{f}{g}}{\tau'}{\none}}
+  \end{mathpar}
+\end{frame}
+
+\end{document}
